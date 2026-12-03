@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[margin=23mm]{geometry}
+\usepackage{array,tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\AtBeginDocument{\fontsize{11bp}{13bp}\selectfont}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{12pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\Decision}[2]{\textbf{#1.} #2\par}
+\newcommand{\Ruta}[1]{#1}
+\newcommand{\Seccion}[1]{\par\medskip\noindent\textbf{#1}\par}
+\newcommand{\Operacion}[3]{\Ruta{#1} & \Ruta{#2} & #3\\}
+\newcommand{\Aporte}[2]{#1 & #2\\}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+{\bfseries FORM-TL-03. Diseño del API REST con OpenAPI\par}
+\textbf{Universidad Técnica Estatal de Quevedo} \enspace Aplicaciones Distribuidas\par
+\textbf{PFC BCCP.} Sistema de gestión de documentos de pre-sustentaciones\par
+
+\Seccion{Decisiones de diseño}
+
+\Decision{Alcance}{El microservicio Evaluación y actas gestiona las calificaciones y observaciones del tribunal y genera el acta de predefensa. Corresponde a la vista de componentes C4 del aporte de Cedeño en FORM-TL-02.}
+
+\Decision{Recursos y acceso}{Las rutas usan los sustantivos en plural \Ruta{evaluaciones} y \Ruta{actas}, con el prefijo \Ruta{/api/v1}. Las consultas usan \Ruta{GET}. El listado admite \Ruta{pagina}, \Ruta{tamano} y un filtro por expediente. La consulta individual usa un UUID. Las rutas protegidas usan Bearer JWT y el servicio comprueba el permiso sobre el expediente.}
+
+\Decision{Códigos HTTP}{\Ruta{200} indica una operación exitosa sobre datos existentes y \Ruta{201} la creación de un recurso. \Ruta{400} indica datos inválidos, \Ruta{401} un JWT ausente o inválido, \Ruta{404} un recurso inexistente o fuera del alcance del usuario y \Ruta{500} un fallo interno. Una página vacía devuelve \Ruta{200} y una lista vacía.}
+
+\Decision{Errores}{Las respuestas de error comparten el mismo esquema JSON: \Ruta{codigo} y \Ruta{mensaje} son obligatorios y \Ruta{detalles} es opcional. El cliente identifica el error por código y puede mostrar el mensaje en español.}
+
+\Seccion{Relación entre endpoints y requisitos}
+
+\begin{tabularx}{\linewidth}{@{}l p{0.43\linewidth} Y@{}}
+\textbf{Método} & \textbf{Ruta} & \textbf{Requisito y operación}\\
+\hline
+\Operacion{GET}{/api/v1/evaluaciones}{HU-07 y HU-08. Listar evaluaciones visibles de expedientes asignados.}
+\Operacion{GET}{/api/v1/evaluaciones/\{evaluacionId\}}{HU-08. Consultar una calificación y sus observaciones vigentes.}
+\Operacion{POST}{/api/v1/evaluaciones}{HU-08. Registrar la calificación y observaciones de un miembro del tribunal.}
+\Operacion{PATCH}{/api/v1/evaluaciones/\{evaluacionId\}}{HU-08. Corregir la evaluación y registrar el cambio en bitácora.}
+\Operacion{POST}{/api/v1/actas}{HU-09. Generar el acta con las tres evaluaciones vigentes.}
+\end{tabularx}
+
+Las dos consultas están documentadas en el YAML. Las tres operaciones de escritura se incluyen como propuesta para completar el contrato en equipo.
+
+\Seccion{Aportes del equipo}
+
+\begin{tabularx}{\linewidth}{@{}p{0.40\linewidth} Y@{}}
+\textbf{Integrante} & \textbf{Aporte asignado y estado}\\
+\hline
+\Aporte{Cedeño Intriago Jilmar Jesus}{Base OpenAPI, JWT, errores, dos consultas e informe preparados. Solicita retroalimentación luego de la entrega.}
+\Aporte{Mendoza Bermello Angello Agustin}{Tres operaciones de escritura y sus esquemas por integrar.}
+\Aporte{Sanchez Vera Darwin Joel}{Entorno, tres solicitudes e integración de la colección Postman pendientes.}
+\Aporte{Zambrano Triviño Leonel Leonidas}{Dos solicitudes en Postman y validación Swagger pendientes. Carátula del SGA preparada.}
+\end{tabularx}
+
+\Seccion{Declaración de uso de IA}
+
+Usé Codex como apoyo para estructurar el contrato, revisar los ejemplos de las consultas y organizar la relación entre rutas y requisitos. Revisaré los ejemplos y la correspondencia con los requisitos del PFC antes de la entrega.
+
+Fuentes de trabajo:
+\href{https://github.com/jcedenoi4/FORM-TL-02/blob/main/docs/taller/secciones/pfc_cedeno.tex}{FORM-TL-02, aporte de Cedeño},
+\href{https://github.com/reyshadow0/isr701-pfc/blob/main/docs/secciones/05-requisitos.tex}{requisitos del PFC BCCP} y
+\href{https://spec.openapis.org/oas/v3.0.3}{OpenAPI 3.0.3}.
+
+\end{document}

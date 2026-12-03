@@ -1,0 +1,239 @@
+openapi: 3.0.3
+info:
+  title: API de Evaluación y actas de pre-sustentaciones
+  version: 1.0.0
+  description: >
+    Contrato REST del microservicio Evaluación y actas del PFC BCCP
+    para la gestión de pre-sustentaciones en la UTEQ.
+    El API Gateway valida el JWT y el microservicio comprueba el permiso
+    sobre el expediente antes de devolver calificaciones.
+tags:
+  - name: Evaluaciones
+    description: Consultas de calificaciones y observaciones del tribunal.
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/evaluaciones:
+    get:
+      tags:
+        - Evaluaciones
+      operationId: listarEvaluaciones
+      summary: Listar evaluaciones autorizadas con paginación
+      description: >
+        Devuelve las evaluaciones de expedientes que el usuario puede consultar.
+        Ordena por fecha de actualización descendente y luego por identificador.
+        Una página sin resultados devuelve 200 con una lista vacía.
+      parameters:
+        - name: pagina
+          in: query
+          description: Número de página, comenzando en 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: tamano
+          in: query
+          description: Número máximo de evaluaciones por página.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+        - name: solicitudId
+          in: query
+          description: Identificador opcional del expediente de pre-sustentación.
+          schema:
+            type: string
+            format: uuid
+          example: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+      responses:
+        '200':
+          description: Página de evaluaciones autorizadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaEvaluaciones'
+              examples:
+                primeraPagina:
+                  value:
+                    pagina: 1
+                    tamano: 20
+                    total: 1
+                    elementos:
+                      - id: 71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2
+                        solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+                        docenteId: b225776d-02a5-425e-abbf-8309281ba809
+                        calificacion: 8.75
+                        observaciones: Aclarar la metodología y añadir evidencia de pruebas.
+                        actualizadoEn: '2026-12-03T14:30:00-05:00'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/RecursoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/evaluaciones/{evaluacionId}:
+    parameters:
+      - $ref: '#/components/parameters/EvaluacionId'
+    get:
+      tags:
+        - Evaluaciones
+      operationId: consultarEvaluacion
+      summary: Consultar una evaluación por su identificador
+      description: >
+        Devuelve la calificación y las observaciones vigentes de una evaluación
+        cuando el usuario tiene acceso al expediente.
+      responses:
+        '200':
+          description: Evaluación consultada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evaluacion'
+              examples:
+                evaluacionRegistrada:
+                  $ref: '#/components/examples/EvaluacionRegistrada'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/RecursoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    EvaluacionId:
+      name: evaluacionId
+      in: path
+      required: true
+      description: Identificador de la evaluación.
+      schema:
+        type: string
+        format: uuid
+      example: 71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2
+  schemas:
+    Evaluacion:
+      type: object
+      required: [id, solicitudId, docenteId, calificacion, observaciones, actualizadoEn]
+      properties:
+        id:
+          type: string
+          format: uuid
+        solicitudId:
+          type: string
+          format: uuid
+        docenteId:
+          type: string
+          format: uuid
+        calificacion:
+          type: number
+          format: double
+        observaciones:
+          type: string
+        actualizadoEn:
+          type: string
+          format: date-time
+    PaginaEvaluaciones:
+      type: object
+      required: [pagina, tamano, total, elementos]
+      properties:
+        pagina:
+          type: integer
+          minimum: 1
+        tamano:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          description: Total de evaluaciones visibles para los filtros aplicados.
+          type: integer
+          minimum: 0
+        elementos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evaluacion'
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      additionalProperties: false
+      properties:
+        codigo:
+          type: string
+          description: Identificador del error para el cliente.
+        mensaje:
+          type: string
+          description: Explicación breve del error en español.
+        detalles:
+          type: array
+          description: Información adicional por campo cuando procede.
+          items:
+            type: object
+            required: [campo, motivo]
+            additionalProperties: false
+            properties:
+              campo:
+                type: string
+              motivo:
+                type: string
+  responses:
+    SolicitudInvalida:
+      description: Identificador, parámetro o datos de entrada inválidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: SOLICITUD_INVALIDA
+            mensaje: Revisa los datos de entrada.
+    NoAutenticado:
+      description: El JWT falta, es inválido o está vencido.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          example: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: NO_AUTENTICADO
+            mensaje: Se requiere un token válido.
+    RecursoNoEncontrado:
+      description: El recurso solicitado no existe o no es visible para el usuario.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: RECURSO_NO_ENCONTRADO
+            mensaje: El recurso solicitado no está disponible.
+    ErrorInterno:
+      description: El servicio no pudo completar la operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: ERROR_INTERNO
+            mensaje: No se pudo completar la operación.
+  examples:
+    EvaluacionRegistrada:
+      summary: Evaluación de un miembro del tribunal
+      value:
+        id: 71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2
+        solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+        docenteId: b225776d-02a5-425e-abbf-8309281ba809
+        calificacion: 8.75
+        observaciones: Aclarar la metodología y añadir evidencia de pruebas.
+        actualizadoEn: '2026-12-03T14:30:00-05:00'
