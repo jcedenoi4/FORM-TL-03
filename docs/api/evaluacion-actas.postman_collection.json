@@ -1,0 +1,604 @@
+{
+  "info": {
+    "_postman_id": "5f0c8e2a-7d41-4b9e-a3c6-2e8f1d7b9a54",
+    "name": "API de Evaluación y actas de pre-sustentaciones",
+    "description": "Colección Postman del taller FORM-TL-03 (Aplicaciones Distribuidas, UTEQ). Prueba el contrato `docs/api/openapi.yaml` del microservicio Evaluación y actas del PFC BCCP.\n\n**Uso**\n\n1. Importa esta colección y `evaluacion-actas.postman_environment.json`.\n2. Selecciona el entorno *Evaluación y actas - local*.\n3. Escribe un JWT válido en la variable `token` (valor actual, no se exporta).\n\nLa autenticación Bearer se define una sola vez en la colección. Cada solicitud guarda ejemplos de respuesta iguales a los del contrato y pruebas que comprueban el código HTTP, el esquema y el formato único de errores.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Evaluaciones",
+      "description": "Calificaciones y observaciones del tribunal (HU-07 y HU-08).",
+      "item": [
+        {
+          "name": "Listar evaluaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esquemaPagina = {\"type\": \"object\", \"required\": [\"pagina\", \"tamano\", \"total\", \"elementos\"], \"properties\": {\"pagina\": {\"type\": \"integer\", \"minimum\": 1}, \"tamano\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 100}, \"total\": {\"type\": \"integer\", \"minimum\": 0}, \"elementos\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"required\": [\"id\", \"solicitudId\", \"docenteId\", \"calificacion\", \"observaciones\", \"actualizadoEn\"], \"properties\": {\"id\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"solicitudId\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"docenteId\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"calificacion\": {\"type\": \"number\"}, \"observaciones\": {\"type\": \"string\"}, \"actualizadoEn\": {\"type\": \"string\"}}}}}};",
+                  "",
+                  "pm.test(\"Devuelve 200 con la página de evaluaciones\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const pagina = pm.response.json();",
+                  "",
+                  "    pm.test(\"Cumple el esquema PaginaEvaluaciones del contrato\", function () {",
+                  "        pm.response.to.have.jsonSchema(esquemaPagina);",
+                  "    });",
+                  "",
+                  "    pm.test(\"Respeta la página y el tamaño solicitados\", function () {",
+                  "        const pedida = Number(pm.variables.replaceIn(pm.request.url.query.get(\"pagina\") || \"1\"));",
+                  "        const tamano = Number(pm.variables.replaceIn(pm.request.url.query.get(\"tamano\") || \"20\"));",
+                  "        pm.expect(pagina.pagina).to.eql(pedida);",
+                  "        pm.expect(pagina.tamano).to.eql(tamano);",
+                  "        pm.expect(pagina.elementos.length).to.be.at.most(pagina.tamano);",
+                  "    });",
+                  "",
+                  "    pm.test(\"Ordena por fecha de actualización descendente\", function () {",
+                  "        for (let i = 1; i < pagina.elementos.length; i++) {",
+                  "            const anterior = Date.parse(pagina.elementos[i - 1].actualizadoEn);",
+                  "            const actual = Date.parse(pagina.elementos[i].actualizadoEn);",
+                  "            pm.expect(anterior).to.be.at.least(actual);",
+                  "        }",
+                  "    });",
+                  "",
+                  "    const filtro = pm.request.url.query.all().find(function (p) {",
+                  "        return p.key === \"solicitudId\" && !p.disabled;",
+                  "    });",
+                  "    if (filtro) {",
+                  "        pm.test(\"Solo devuelve evaluaciones del expediente filtrado\", function () {",
+                  "            const expediente = pm.variables.replaceIn(filtro.value);",
+                  "            pagina.elementos.forEach(function (e) {",
+                  "                pm.expect(e.solicitudId).to.eql(expediente);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones?pagina=1&tamano=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página, comenzando en 1."
+                },
+                {
+                  "key": "tamano",
+                  "value": "20",
+                  "description": "Elementos por página (1 a 100)."
+                },
+                {
+                  "key": "solicitudId",
+                  "value": "{{solicitudId}}",
+                  "description": "Opcional. Filtra por expediente de pre-sustentación (UUID).",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Contrato: `GET /api/v1/evaluaciones` (operationId `listarEvaluaciones`). Requisitos HU-07 y HU-08.\n\nDevuelve las evaluaciones de los expedientes que el usuario puede consultar, ordenadas por `actualizadoEn` descendente y luego por `id`. Una página sin resultados devuelve 200 con una lista vacía.\n\nRespuestas documentadas: 200, 400, 401, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 Primera página",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones?pagina=1&tamano=20",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"pagina\": 1,\n  \"tamano\": 20,\n  \"total\": 1,\n  \"elementos\": [\n    {\n      \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n      \"calificacion\": 8.75,\n      \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n      \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "400 Página fuera de rango",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones?pagina=0&tamano=20",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"codigo\": \"SOLICITUD_INVALIDA\",\n  \"mensaje\": \"Revisa los datos de entrada.\"\n}"
+            },
+            {
+              "name": "401 Sin token",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones?pagina=1&tamano=20",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"mensaje\": \"Se requiere un token válido.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Consultar evaluación por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esquemaEvaluacion = {\"type\": \"object\", \"required\": [\"id\", \"solicitudId\", \"docenteId\", \"calificacion\", \"observaciones\", \"actualizadoEn\"], \"properties\": {\"id\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"solicitudId\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"docenteId\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"calificacion\": {\"type\": \"number\"}, \"observaciones\": {\"type\": \"string\"}, \"actualizadoEn\": {\"type\": \"string\"}}};",
+                  "",
+                  "pm.test(\"Devuelve 200 con la evaluación solicitada\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const evaluacion = pm.response.json();",
+                  "",
+                  "    pm.test(\"Cumple el esquema Evaluacion del contrato\", function () {",
+                  "        pm.response.to.have.jsonSchema(esquemaEvaluacion);",
+                  "    });",
+                  "",
+                  "    pm.test(\"Corresponde al identificador de la ruta\", function () {",
+                  "        const segmentos = pm.request.url.path;",
+                  "        const solicitado = pm.variables.replaceIn(segmentos[segmentos.length - 1]);",
+                  "        pm.expect(evaluacion.id).to.eql(solicitado);",
+                  "    });",
+                  "",
+                  "    pm.test(\"actualizadoEn es una fecha y hora ISO 8601\", function () {",
+                  "        pm.expect(Date.parse(evaluacion.actualizadoEn)).to.not.be.NaN;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/{{evaluacionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                "{{evaluacionId}}"
+              ]
+            },
+            "description": "Contrato: `GET /api/v1/evaluaciones/{evaluacionId}` (operationId `consultarEvaluacion`). Requisito HU-08.\n\nDevuelve la calificación y las observaciones vigentes cuando el usuario tiene acceso al expediente. Un expediente ajeno responde 404 para no revelar su existencia.\n\nRespuestas documentadas: 200, 400, 401, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 Evaluación registrada",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones/71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n  \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n}"
+            },
+            {
+              "name": "400 Identificador no es UUID",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones/abc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    "abc"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"codigo\": \"SOLICITUD_INVALIDA\",\n  \"mensaje\": \"Revisa los datos de entrada.\"\n}"
+            },
+            {
+              "name": "404 Evaluación no disponible",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones/9d0e7c1a-3b4f-4a6d-8e2c-5f1b7a9c3d20",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    "9d0e7c1a-3b4f-4a6d-8e2c-5f1b7a9c3d20"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"codigo\": \"RECURSO_NO_ENCONTRADO\",\n  \"mensaje\": \"El recurso solicitado no está disponible.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Registrar evaluación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esquemaEvaluacion = {\"type\": \"object\", \"required\": [\"id\", \"solicitudId\", \"docenteId\", \"calificacion\", \"observaciones\", \"actualizadoEn\"], \"properties\": {\"id\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"solicitudId\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"docenteId\": {\"type\": \"string\", \"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\"}, \"calificacion\": {\"type\": \"number\"}, \"observaciones\": {\"type\": \"string\"}, \"actualizadoEn\": {\"type\": \"string\"}}};",
+                  "",
+                  "pm.test(\"Devuelve 201 al registrar la evaluación\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const creada = pm.response.json();",
+                  "    const enviada = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "",
+                  "    pm.test(\"Cumple el esquema Evaluacion del contrato\", function () {",
+                  "        pm.response.to.have.jsonSchema(esquemaEvaluacion);",
+                  "    });",
+                  "",
+                  "    pm.test(\"Conserva el expediente, la calificación y las observaciones enviadas\", function () {",
+                  "        pm.expect(creada.solicitudId).to.eql(enviada.solicitudId);",
+                  "        pm.expect(creada.calificacion).to.eql(enviada.calificacion);",
+                  "        pm.expect(creada.observaciones).to.eql(enviada.observaciones);",
+                  "    });",
+                  "",
+                  "    // Deja el id disponible para actualizar la evaluación recién creada.",
+                  "    pm.collectionVariables.set(\"evaluacionCreadaId\", creada.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": \"{{solicitudId}}\",\n  \"calificacion\": 9.25,\n  \"observaciones\": \"Cumple los objetivos. Ampliar la discusión de resultados.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ]
+            },
+            "description": "Contrato: `POST /api/v1/evaluaciones` (operación de escritura documentada por Mendoza). Requisito HU-08.\n\nUn miembro del tribunal registra la calificación y las observaciones de un expediente. El docente se identifica con el JWT. Al responder 201, el script guarda el `id` en la variable de colección `evaluacionCreadaId`.\n\nRespuestas esperadas: 201, 400, 401, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "201 Evaluación registrada",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"calificacion\": 9.25,\n  \"observaciones\": \"Cumple los objetivos. Ampliar la discusión de resultados.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"0b9c6f1e-5a7d-4c3e-9f21-6d8a2e4b7c90\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"e6a1c3d4-7b2f-4e58-a9c0-3f5d8b1e2a47\",\n  \"calificacion\": 9.25,\n  \"observaciones\": \"Cumple los objetivos. Ampliar la discusión de resultados.\",\n  \"actualizadoEn\": \"2026-12-03T15:10:00-05:00\"\n}"
+            },
+            {
+              "name": "400 Falta la calificación",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"observaciones\": \"Cumple los objetivos. Ampliar la discusión de resultados.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"codigo\": \"SOLICITUD_INVALIDA\",\n  \"mensaje\": \"Revisa los datos de entrada.\",\n  \"detalles\": [\n    {\n      \"campo\": \"calificacion\",\n      \"motivo\": \"La calificación es obligatoria.\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get(\"base_url\")) {",
+          "    console.warn(\"Selecciona el entorno 'Evaluación y actas - local' antes de enviar las solicitudes.\");",
+          "}",
+          "if (!pm.environment.get(\"token\")) {",
+          "    console.warn(\"La variable token está vacía: las rutas protegidas responderán 401.\");",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Comprobaciones comunes del contrato para todas las solicitudes de la colección.",
+          "const esquemaError = {\"type\": \"object\", \"required\": [\"codigo\", \"mensaje\"], \"additionalProperties\": false, \"properties\": {\"codigo\": {\"type\": \"string\"}, \"mensaje\": {\"type\": \"string\"}, \"detalles\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"required\": [\"campo\", \"motivo\"], \"additionalProperties\": false, \"properties\": {\"campo\": {\"type\": \"string\"}, \"motivo\": {\"type\": \"string\"}}}}}};",
+          "const codigosDocumentados = [200, 201, 400, 401, 404, 500];",
+          "",
+          "pm.test(\"El código HTTP está documentado en el contrato\", function () {",
+          "    pm.expect(pm.response.code).to.be.oneOf(codigosDocumentados);",
+          "});",
+          "",
+          "pm.test(\"La respuesta es JSON\", function () {",
+          "    pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+          "});",
+          "",
+          "if (pm.response.code >= 400) {",
+          "    pm.test(\"El error \" + pm.response.code + \" usa el formato único (codigo, mensaje, detalles)\", function () {",
+          "        pm.response.to.have.jsonSchema(esquemaError);",
+          "    });",
+          "}",
+          "",
+          "if (pm.response.code === 401) {",
+          "    pm.test(\"El 401 indica el esquema Bearer en WWW-Authenticate\", function () {",
+          "        pm.response.to.have.header(\"WWW-Authenticate\");",
+          "        pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\");",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "evaluacionId",
+      "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2",
+      "type": "string"
+    },
+    {
+      "key": "solicitudId",
+      "value": "4c21d58c-28f1-46c5-a0d5-9147a9f44c71",
+      "type": "string"
+    },
+    {
+      "key": "evaluacionCreadaId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
