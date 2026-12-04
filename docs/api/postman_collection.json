@@ -1,0 +1,450 @@
+{
+  "info": {
+    "_postman_id": "5f0c1a7e-6b2d-4c9a-8e31-7a4d2b9c6f10",
+    "name": "BCCP · Evaluación y actas · API v1",
+    "description": "Colección de los cinco endpoints del contrato OpenAPI del microservicio Evaluación y actas del PFC BCCP. Usa las variables de entorno base_url y token. Los ejemplos coinciden con docs/api/openapi.yaml.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1 · Listar evaluaciones",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/evaluaciones?pagina=1&tamano=20",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "evaluaciones"
+          ],
+          "query": [
+            {
+              "key": "pagina",
+              "value": "1"
+            },
+            {
+              "key": "tamano",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "Lista las evaluaciones visibles para el token, con paginación."
+      },
+      "response": [
+        {
+          "name": "200 · Página de evaluaciones",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones?pagina=1&tamano=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lista las evaluaciones visibles para el token, con paginación."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"pagina\": 1,\n  \"tamano\": 20,\n  \"total\": 1,\n  \"elementos\": [\n    {\n      \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n      \"calificacion\": 8.75,\n      \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n      \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "2 · Consultar evaluación",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "evaluaciones",
+            ":evaluacionId"
+          ],
+          "variable": [
+            {
+              "key": "evaluacionId",
+              "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+            }
+          ]
+        },
+        "description": "Consulta una evaluación por su identificador UUID."
+      },
+      "response": [
+        {
+          "name": "200 · Evaluación consultada",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+                }
+              ]
+            },
+            "description": "Consulta una evaluación por su identificador UUID."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n  \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "3 · Registrar evaluación",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/evaluaciones",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "evaluaciones"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Registra la evaluación del docente autenticado. El docente se toma del token."
+      },
+      "response": [
+        {
+          "name": "201 · Evaluación registrada",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Registra la evaluación del docente autenticado. El docente se toma del token."
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Location",
+              "value": "/api/v1/evaluaciones/71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+            }
+          ],
+          "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n  \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "4 · Corregir evaluación",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "evaluaciones",
+            ":evaluacionId"
+          ],
+          "variable": [
+            {
+              "key": "evaluacionId",
+              "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"calificacion\": 9,\n  \"observaciones\": \"Se corrige la calificación tras revisar el anexo de pruebas.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Corrige la calificación o las observaciones de una evaluación existente."
+      },
+      "response": [
+        {
+          "name": "200 · Evaluación corregida",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"calificacion\": 9,\n  \"observaciones\": \"Se corrige la calificación tras revisar el anexo de pruebas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Corrige la calificación o las observaciones de una evaluación existente."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 9,\n  \"observaciones\": \"Se corrige la calificación tras revisar el anexo de pruebas.\",\n  \"actualizadoEn\": \"2026-12-04T10:15:00-05:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5 · Generar acta",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/actas",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "actas"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"observaciones\": \"Acta de la predefensa del 5 de diciembre de 2026.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Genera el acta con las tres evaluaciones vigentes del tribunal."
+      },
+      "response": [
+        {
+          "name": "201 · Acta generada",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/actas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"observaciones\": \"Acta de la predefensa del 5 de diciembre de 2026.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Genera el acta con las tres evaluaciones vigentes del tribunal."
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"0f5c1a7e-6b2d-4c9a-8e31-7a4d2b9c6f10\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"version\": 1,\n  \"estado\": \"GENERADA\",\n  \"notaTribunal\": 8.75,\n  \"notaTitulacion\": 9.2,\n  \"notaFinal\": 9.02,\n  \"fechaGeneracion\": \"2026-12-05T16:45:00-05:00\",\n  \"estudiante\": {\n    \"nombreCompleto\": \"María Fernanda Zambrano Vélez\",\n    \"cedula\": \"1312456781\",\n    \"correo\": \"maria.zambrano@uteq.edu.ec\",\n    \"carrera\": \"Ingeniería en Sistemas\"\n  },\n  \"evaluaciones\": [\n    {\n      \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n      \"calificacion\": 8.75,\n      \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n      \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n    },\n    {\n      \"id\": \"5a3c8e11-9d47-4f2b-a6c0-1e8b7d4f2a93\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"6d1c9f34-7e2a-4b58-9c0d-3f8a1e5b2c47\",\n      \"calificacion\": 9,\n      \"observaciones\": \"El informe cumple con la estructura y el porcentaje de similitud.\",\n      \"actualizadoEn\": \"2026-12-03T15:05:00-05:00\"\n    },\n    {\n      \"id\": \"c2b9d7e4-6a1f-4e83-9b5d-8f0a3c7e2d61\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"c4a7e2b9-1d6f-4a83-b5c2-8e9d0f3a6b71\",\n      \"calificacion\": 8.5,\n      \"observaciones\": \"Ampliar la justificación del capítulo de resultados.\",\n      \"actualizadoEn\": \"2026-12-03T15:40:00-05:00\"\n    }\n  ],\n  \"documentoUrl\": \"https://minio.uteq.edu.ec/actas-bccp/2026/12/4c21d58c-28f1-46c5-a0d5-9147a9f44c71/acta-v1.pdf\"\n}"
+        }
+      ]
+    }
+  ]
+}

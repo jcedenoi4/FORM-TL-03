@@ -1,0 +1,6 @@
+_local/
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

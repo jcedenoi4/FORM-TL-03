@@ -7,9 +7,14 @@ info:
     para la gestión de pre-sustentaciones en la UTEQ.
     El API Gateway valida el JWT y el microservicio comprueba el permiso
     sobre el expediente antes de devolver calificaciones.
+servers:
+  - url: http://localhost:8080
+    description: API Gateway en el entorno local de desarrollo.
 tags:
   - name: Evaluaciones
-    description: Consultas de calificaciones y observaciones del tribunal.
+    description: Consulta y registro de calificaciones y observaciones del tribunal.
+  - name: Actas
+    description: Generación del acta de predefensa con las evaluaciones vigentes.
 security:
   - bearerAuth: []
 paths:
@@ -76,6 +81,55 @@ paths:
           $ref: '#/components/responses/RecursoNoEncontrado'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags:
+        - Evaluaciones
+      operationId: registrarEvaluacion
+      summary: Registrar la evaluación de un miembro del tribunal
+      description: >
+        Registra la calificación y las observaciones del docente autenticado
+        para un expediente de pre-sustentación. El docente se toma del JWT y no
+        del cuerpo, y debe figurar en el tribunal asignado al expediente.
+        Una segunda evaluación del mismo docente para el mismo expediente
+        devuelve 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluacionCreate'
+            examples:
+              evaluacionNueva:
+                value:
+                  solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+                  calificacion: 8.75
+                  observaciones: Aclarar la metodología y añadir evidencia de pruebas.
+      responses:
+        '201':
+          description: Evaluación registrada.
+          headers:
+            Location:
+              description: URI de la evaluación creada.
+              schema:
+                type: string
+              example: /api/v1/evaluaciones/71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evaluacion'
+              examples:
+                evaluacionCreada:
+                  $ref: '#/components/examples/EvaluacionCreada'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/RecursoNoEncontrado'
+        '409':
+          $ref: '#/components/responses/EvaluacionDuplicada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/v1/evaluaciones/{evaluacionId}:
     parameters:
       - $ref: '#/components/parameters/EvaluacionId'
@@ -103,6 +157,86 @@ paths:
           $ref: '#/components/responses/NoAutenticado'
         '404':
           $ref: '#/components/responses/RecursoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    patch:
+      tags:
+        - Evaluaciones
+      operationId: corregirEvaluacion
+      summary: Corregir la calificación o las observaciones de una evaluación
+      description: >
+        Modifica parcialmente una evaluación existente y registra el cambio en
+        la bitácora del expediente. El cuerpo debe incluir al menos un campo y
+        el servicio comprueba que el usuario tenga permiso sobre el expediente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluacionUpdate'
+            examples:
+              correccion:
+                value:
+                  calificacion: 9.0
+                  observaciones: Se corrige la calificación tras revisar el anexo de pruebas.
+      responses:
+        '200':
+          description: Evaluación corregida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evaluacion'
+              examples:
+                evaluacionCorregida:
+                  $ref: '#/components/examples/EvaluacionCorregida'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/RecursoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/actas:
+    post:
+      tags:
+        - Actas
+      operationId: generarActa
+      summary: Generar el acta de predefensa de un expediente
+      description: >
+        Genera el acta con las tres evaluaciones vigentes del tribunal y la nota
+        de Titulación II. Solo procede cuando las tres evaluaciones están
+        completas; si faltan, devuelve 409. Cada generación crea una versión
+        nueva y conserva las anteriores.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActaCreate'
+            examples:
+              actaNueva:
+                value:
+                  solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+                  observaciones: Acta de la predefensa del 5 de diciembre de 2026.
+      responses:
+        '201':
+          description: Acta generada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acta'
+              examples:
+                actaGenerada:
+                  $ref: '#/components/examples/ActaGenerada'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/RecursoNoEncontrado'
+        '409':
+          $ref: '#/components/responses/EvaluacionesIncompletas'
         '500':
           $ref: '#/components/responses/ErrorInterno'
 components:
@@ -138,11 +272,119 @@ components:
         calificacion:
           type: number
           format: double
+          minimum: 0
+          maximum: 10
         observaciones:
           type: string
         actualizadoEn:
           type: string
           format: date-time
+    EvaluacionCreate:
+      type: object
+      required: [solicitudId, calificacion]
+      properties:
+        solicitudId:
+          type: string
+          format: uuid
+          description: Expediente de pre-sustentación que se evalúa.
+        calificacion:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 10
+          description: Nota del docente en la escala de 0 a 10.
+        observaciones:
+          type: string
+          maxLength: 1000
+          description: Observaciones del tribunal para el expediente.
+    EvaluacionUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        calificacion:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 10
+        observaciones:
+          type: string
+          maxLength: 1000
+    ActaCreate:
+      type: object
+      required: [solicitudId]
+      properties:
+        solicitudId:
+          type: string
+          format: uuid
+          description: Expediente para el que se genera el acta.
+        observaciones:
+          type: string
+          maxLength: 500
+          description: Observaciones generales que se incluyen en el acta.
+    EstudianteActa:
+      type: object
+      required: [nombreCompleto, cedula, correo, carrera]
+      properties:
+        nombreCompleto:
+          type: string
+        cedula:
+          type: string
+          pattern: '^[0-9]{10}$'
+          description: Cédula de identidad ecuatoriana de 10 dígitos.
+        correo:
+          type: string
+          format: email
+        carrera:
+          type: string
+    Acta:
+      type: object
+      required: [id, solicitudId, version, estado, notaTribunal, notaTitulacion, notaFinal, fechaGeneracion, estudiante, evaluaciones, documentoUrl]
+      properties:
+        id:
+          type: string
+          format: uuid
+        solicitudId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        estado:
+          type: string
+          enum: [GENERADA, FIRMADA]
+        notaTribunal:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 10
+          description: Promedio de las tres evaluaciones del tribunal.
+        notaTitulacion:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 10
+          description: Nota registrada por el docente de Titulación II.
+        notaFinal:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 10
+          description: Resultado de 40 % del tribunal más 60 % de Titulación II.
+        fechaGeneracion:
+          type: string
+          format: date-time
+        estudiante:
+          $ref: '#/components/schemas/EstudianteActa'
+        evaluaciones:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Evaluacion'
+        documentoUrl:
+          type: string
+          format: uri
+          description: URL del PDF del acta conservado en MinIO.
     PaginaEvaluaciones:
       type: object
       required: [pagina, tamano, total, elementos]
@@ -218,6 +460,24 @@ components:
           example:
             codigo: RECURSO_NO_ENCONTRADO
             mensaje: El recurso solicitado no está disponible.
+    EvaluacionDuplicada:
+      description: El docente ya registró una evaluación para el expediente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: EVALUACION_DUPLICADA
+            mensaje: El docente ya registró una evaluación para este expediente.
+    EvaluacionesIncompletas:
+      description: El acta requiere las tres evaluaciones vigentes del tribunal.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: EVALUACIONES_INCOMPLETAS
+            mensaje: El acta requiere las tres evaluaciones vigentes del tribunal.
     ErrorInterno:
       description: El servicio no pudo completar la operación.
       content:
@@ -237,3 +497,57 @@ components:
         calificacion: 8.75
         observaciones: Aclarar la metodología y añadir evidencia de pruebas.
         actualizadoEn: '2026-12-03T14:30:00-05:00'
+    EvaluacionCreada:
+      summary: Evaluación registrada por el docente autenticado
+      value:
+        id: 71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2
+        solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+        docenteId: b225776d-02a5-425e-abbf-8309281ba809
+        calificacion: 8.75
+        observaciones: Aclarar la metodología y añadir evidencia de pruebas.
+        actualizadoEn: '2026-12-03T14:30:00-05:00'
+    EvaluacionCorregida:
+      summary: Evaluación después de la corrección del docente
+      value:
+        id: 71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2
+        solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+        docenteId: b225776d-02a5-425e-abbf-8309281ba809
+        calificacion: 9.0
+        observaciones: Se corrige la calificación tras revisar el anexo de pruebas.
+        actualizadoEn: '2026-12-04T10:15:00-05:00'
+    ActaGenerada:
+      summary: Acta de predefensa con las tres evaluaciones del tribunal
+      value:
+        id: 0f5c1a7e-6b2d-4c9a-8e31-7a4d2b9c6f10
+        solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+        version: 1
+        estado: GENERADA
+        notaTribunal: 8.75
+        notaTitulacion: 9.2
+        notaFinal: 9.02
+        fechaGeneracion: '2026-12-05T16:45:00-05:00'
+        estudiante:
+          nombreCompleto: María Fernanda Zambrano Vélez
+          cedula: '1312456781'
+          correo: maria.zambrano@uteq.edu.ec
+          carrera: Ingeniería en Sistemas
+        evaluaciones:
+          - id: 71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2
+            solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+            docenteId: b225776d-02a5-425e-abbf-8309281ba809
+            calificacion: 8.75
+            observaciones: Aclarar la metodología y añadir evidencia de pruebas.
+            actualizadoEn: '2026-12-03T14:30:00-05:00'
+          - id: 5a3c8e11-9d47-4f2b-a6c0-1e8b7d4f2a93
+            solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+            docenteId: 6d1c9f34-7e2a-4b58-9c0d-3f8a1e5b2c47
+            calificacion: 9.0
+            observaciones: El informe cumple con la estructura y el porcentaje de similitud.
+            actualizadoEn: '2026-12-03T15:05:00-05:00'
+          - id: c2b9d7e4-6a1f-4e83-9b5d-8f0a3c7e2d61
+            solicitudId: 4c21d58c-28f1-46c5-a0d5-9147a9f44c71
+            docenteId: c4a7e2b9-1d6f-4a83-b5c2-8e9d0f3a6b71
+            calificacion: 8.5
+            observaciones: Ampliar la justificación del capítulo de resultados.
+            actualizadoEn: '2026-12-03T15:40:00-05:00'
+        documentoUrl: https://minio.uteq.edu.ec/actas-bccp/2026/12/4c21d58c-28f1-46c5-a0d5-9147a9f44c71/acta-v1.pdf

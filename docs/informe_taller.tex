@@ -28,9 +28,9 @@
 
 \Decision{Alcance}{El microservicio Evaluación y actas gestiona las calificaciones y observaciones del tribunal y genera el acta de predefensa. Corresponde a la vista de componentes C4 del aporte de Cedeño en FORM-TL-02.}
 
-\Decision{Recursos y acceso}{Las rutas usan los sustantivos en plural \Ruta{evaluaciones} y \Ruta{actas}, con el prefijo \Ruta{/api/v1}. Las consultas usan \Ruta{GET}. El listado admite \Ruta{pagina}, \Ruta{tamano} y un filtro por expediente. La consulta individual usa un UUID. Las rutas protegidas usan Bearer JWT y el servicio comprueba el permiso sobre el expediente.}
+\Decision{Recursos y acceso}{Las rutas usan los sustantivos en plural \Ruta{evaluaciones} y \Ruta{actas}, con el prefijo \Ruta{/api/v1}. Las consultas usan \Ruta{GET}; el registro usa \Ruta{POST} y la corrección \Ruta{PATCH}. El listado admite \Ruta{pagina}, \Ruta{tamano} y un filtro por expediente. La consulta individual y la corrección usan un UUID. Las rutas protegidas usan Bearer JWT y el servicio comprueba el permiso sobre el expediente.}
 
-\Decision{Códigos HTTP}{\Ruta{200} indica una operación exitosa sobre datos existentes y \Ruta{201} la creación de un recurso. \Ruta{400} indica datos inválidos, \Ruta{401} un JWT ausente o inválido, \Ruta{404} un recurso inexistente o fuera del alcance del usuario y \Ruta{500} un fallo interno. Una página vacía devuelve \Ruta{200} y una lista vacía.}
+\Decision{Códigos HTTP}{\Ruta{200} indica una operación exitosa sobre datos existentes y \Ruta{201} la creación de un recurso. \Ruta{400} indica datos inválidos, \Ruta{401} un JWT ausente o inválido, \Ruta{404} un recurso inexistente o fuera del alcance del usuario, \Ruta{409} una operación que no procede por el estado del recurso (evaluación ya registrada o acta sin las tres evaluaciones) y \Ruta{500} un fallo interno. Una página vacía devuelve \Ruta{200} y una lista vacía.}
 
 \Decision{Errores}{Las respuestas de error comparten el mismo esquema JSON: \Ruta{codigo} y \Ruta{mensaje} son obligatorios y \Ruta{detalles} es opcional. El cliente identifica el error por código y puede mostrar el mensaje en español.}
 
@@ -46,22 +46,22 @@
 \Operacion{POST}{/api/v1/actas}{HU-09. Generar el acta con las tres evaluaciones vigentes.}
 \end{tabularx}
 
-Las dos consultas están documentadas en el YAML. Las tres operaciones de escritura se incluyen como propuesta para completar el contrato en equipo.
+Las cinco operaciones están documentadas en \Ruta{docs/api/openapi.yaml} y el contrato valida sin errores en Swagger Editor con OpenAPI 3.0.3.
 
 \Seccion{Aportes del equipo}
 
 \begin{tabularx}{\linewidth}{@{}p{0.40\linewidth} Y@{}}
 \textbf{Integrante} & \textbf{Aporte asignado y estado}\\
 \hline
-\Aporte{Cedeño Intriago Jilmar Jesus}{Base OpenAPI, JWT, errores, dos consultas e informe preparados. Solicita retroalimentación luego de la entrega.}
-\Aporte{Mendoza Bermello Angello Agustin}{Tres operaciones de escritura y sus esquemas por integrar.}
-\Aporte{Sanchez Vera Darwin Joel}{Entorno, tres solicitudes e integración de la colección Postman pendientes.}
-\Aporte{Zambrano Triviño Leonel Leonidas}{Dos solicitudes en Postman y validación Swagger pendientes. Carátula del SGA preparada.}
+\Aporte{Cedeño Intriago Jilmar Jesus}{Base OpenAPI, JWT, errores y las dos consultas. Redactó el informe y solicita la retroalimentación del docente.}
+\Aporte{Mendoza Bermello Angello Agustin}{Tres operaciones de escritura, esquemas de evaluación y acta, y revisión de las cinco rutas.}
+\Aporte{Sanchez Vera Darwin Joel}{Entorno de Postman con \Ruta{base\_url} y \Ruta{token}; solicitudes de listar, consultar y crear; integración de la colección.}
+\Aporte{Zambrano Triviño Leonel Leonidas}{Solicitudes de actualizar y generar acta; validación en Swagger Editor y PDF del SGA.}
 \end{tabularx}
 
 \Seccion{Declaración de uso de IA}
 
-Usé Codex como apoyo para estructurar el contrato, revisar los ejemplos de las consultas y organizar la relación entre rutas y requisitos. Revisaré los ejemplos y la correspondencia con los requisitos del PFC antes de la entrega.
+El equipo usó asistentes de IA —OpenAI Codex y DeepSeek— como apoyo para redactar el contrato, generar los ejemplos y revisar la correspondencia entre rutas y requisitos. Cada integrante comprobó los datos del PFC, ejecutó la validación y asume la responsabilidad del contenido entregado.
 
 Fuentes de trabajo:
 \href{https://github.com/jcedenoi4/FORM-TL-02/blob/main/docs/taller/secciones/pfc_cedeno.tex}{FORM-TL-02, aporte de Cedeño},
