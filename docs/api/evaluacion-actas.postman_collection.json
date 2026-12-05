@@ -357,6 +357,229 @@
             }
           ],
           "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 9,\n  \"observaciones\": \"Se corrige la calificación tras revisar el anexo de pruebas.\",\n  \"actualizadoEn\": \"2026-12-04T10:15:00-05:00\"\n}"
+        },
+        {
+          "name": "400 - SOLICITUD_INVALIDA",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"calificacion\": 11\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Corrige la calificación o las observaciones de una evaluación existente."
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"SOLICITUD_INVALIDA\",\n  \"mensaje\": \"Revisa los datos de entrada.\"\n}"
+        },
+        {
+          "name": "401 - NO_AUTENTICADO",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"calificacion\": 9,\n  \"observaciones\": \"Se corrige la calificación tras revisar el anexo de pruebas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Corrige la calificación o las observaciones de una evaluación existente.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "WWW-Authenticate",
+              "value": "Bearer"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"mensaje\": \"Se requiere un token válido.\"\n}"
+        },
+        {
+          "name": "404 - RECURSO_NO_ENCONTRADO",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "00000000-0000-4000-8000-000000000099"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"calificacion\": 9,\n  \"observaciones\": \"Se corrige la calificación tras revisar el anexo de pruebas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Corrige la calificación o las observaciones de una evaluación existente."
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"RECURSO_NO_ENCONTRADO\",\n  \"mensaje\": \"El recurso solicitado no está disponible.\"\n}"
+        },
+        {
+          "name": "500 - ERROR_INTERNO",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"calificacion\": 9,\n  \"observaciones\": \"Se corrige la calificación tras revisar el anexo de pruebas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Corrige la calificación o las observaciones de una evaluación existente."
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"ERROR_INTERNO\",\n  \"mensaje\": \"No se pudo completar la operación.\"\n}"
         }
       ]
     },
@@ -443,6 +666,248 @@
             }
           ],
           "body": "{\n  \"id\": \"0f5c1a7e-6b2d-4c9a-8e31-7a4d2b9c6f10\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"version\": 1,\n  \"estado\": \"GENERADA\",\n  \"notaTribunal\": 8.75,\n  \"notaTitulacion\": 9.2,\n  \"notaFinal\": 9.02,\n  \"fechaGeneracion\": \"2026-12-05T16:45:00-05:00\",\n  \"estudiante\": {\n    \"nombreCompleto\": \"María Fernanda Zambrano Vélez\",\n    \"cedula\": \"1312456781\",\n    \"correo\": \"maria.zambrano@uteq.edu.ec\",\n    \"carrera\": \"Ingeniería en Sistemas\"\n  },\n  \"evaluaciones\": [\n    {\n      \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n      \"calificacion\": 8.75,\n      \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n      \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n    },\n    {\n      \"id\": \"5a3c8e11-9d47-4f2b-a6c0-1e8b7d4f2a93\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"6d1c9f34-7e2a-4b58-9c0d-3f8a1e5b2c47\",\n      \"calificacion\": 9,\n      \"observaciones\": \"El informe cumple con la estructura y el porcentaje de similitud.\",\n      \"actualizadoEn\": \"2026-12-03T15:05:00-05:00\"\n    },\n    {\n      \"id\": \"c2b9d7e4-6a1f-4e83-9b5d-8f0a3c7e2d61\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"c4a7e2b9-1d6f-4a83-b5c2-8e9d0f3a6b71\",\n      \"calificacion\": 8.5,\n      \"observaciones\": \"Ampliar la justificación del capítulo de resultados.\",\n      \"actualizadoEn\": \"2026-12-03T15:40:00-05:00\"\n    }\n  ],\n  \"documentoUrl\": \"https://minio.uteq.edu.ec/actas-bccp/2026/12/4c21d58c-28f1-46c5-a0d5-9147a9f44c71/acta-v1.pdf\"\n}"
+        },
+        {
+          "name": "400 - SOLICITUD_INVALIDA",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/actas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Genera el acta con las tres evaluaciones vigentes del tribunal."
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"SOLICITUD_INVALIDA\",\n  \"mensaje\": \"Revisa los datos de entrada.\"\n}"
+        },
+        {
+          "name": "401 - NO_AUTENTICADO",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/actas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"observaciones\": \"Acta de la predefensa del 5 de diciembre de 2026.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Genera el acta con las tres evaluaciones vigentes del tribunal.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "WWW-Authenticate",
+              "value": "Bearer"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"mensaje\": \"Se requiere un token válido.\"\n}"
+        },
+        {
+          "name": "404 - RECURSO_NO_ENCONTRADO",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/actas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": \"00000000-0000-4000-8000-000000000099\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Genera el acta con las tres evaluaciones vigentes del tribunal."
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"RECURSO_NO_ENCONTRADO\",\n  \"mensaje\": \"El recurso solicitado no está disponible.\"\n}"
+        },
+        {
+          "name": "409 - EVALUACIONES_INCOMPLETAS",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/actas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"observaciones\": \"Acta de la predefensa del 5 de diciembre de 2026.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ejemplo con un expediente que tiene menos de tres evaluaciones vigentes."
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"EVALUACIONES_INCOMPLETAS\",\n  \"mensaje\": \"El acta requiere las tres evaluaciones vigentes del tribunal.\"\n}"
+        },
+        {
+          "name": "500 - ERROR_INTERNO",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/actas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"observaciones\": \"Acta de la predefensa del 5 de diciembre de 2026.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Genera el acta con las tres evaluaciones vigentes del tribunal."
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"codigo\": \"ERROR_INTERNO\",\n  \"mensaje\": \"No se pudo completar la operación.\"\n}"
         }
       ]
     }
