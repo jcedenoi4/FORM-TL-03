@@ -1,0 +1,8 @@
+insert into tribunal_asignado (solicitud_id, docente_id) values
+    ('4c21d58c-28f1-46c5-a0d5-9147a9f44c71', 'b225776d-02a5-425e-abbf-8309281ba809'),
+    ('4c21d58c-28f1-46c5-a0d5-9147a9f44c71', '5a3c8e11-9d47-4f2b-a6c0-1e8b7d4f2a93'),
+    ('4c21d58c-28f1-46c5-a0d5-9147a9f44c71', 'c2b9d7e4-6a1f-4e83-9b5d-8f0a3c7e2d61'),
+    ('9b7e4c2a-1d3f-4a58-8c6b-2e9f0a1b3c4d', '11111111-1111-1111-1111-111111111111'),
+    ('9b7e4c2a-1d3f-4a58-8c6b-2e9f0a1b3c4d', '22222222-2222-2222-2222-222222222222'),
+    ('9b7e4c2a-1d3f-4a58-8c6b-2e9f0a1b3c4d', '33333333-3333-3333-3333-333333333333')
+on conflict do nothing;
