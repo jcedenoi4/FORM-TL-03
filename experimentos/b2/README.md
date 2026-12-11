@@ -15,6 +15,7 @@ programas de un solo archivo que el JDK compila en memoria al ejecutarlos.
 chcp 65001
 copy .env.example .env
 docker compose up -d --wait
+$env:B2_TOKEN = python docs/api/token_demo.py
 java experimentos/b2/MedirB2.java --repeticiones 5
 java analysis/b2/AnalizarB2.java
 ```

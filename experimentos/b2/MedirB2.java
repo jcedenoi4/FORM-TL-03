@@ -65,6 +65,11 @@ public class MedirB2 {
             return;
         }
 
+        if (pedir(urlApi).codigo() != 200) {
+            System.out.println("Comprueba B2_TOKEN y el acceso a la API antes de medir.");
+            return;
+        }
+
         for (int repeticion = 1; repeticion <= repeticiones; repeticion++) {
             System.out.println("Repetición " + repeticion + "/" + repeticiones);
             double[] tiempos = medirE1(repeticion, urlSalud, urlApi);
@@ -136,10 +141,14 @@ public class MedirB2 {
 
     static Salida pedir(String url) {
         try {
-            HttpRequest peticion = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(10))
-                    .GET()
-                    .build();
+            URI destino = URI.create(url);
+            HttpRequest.Builder solicitud = HttpRequest.newBuilder(destino)
+                    .timeout(Duration.ofSeconds(10));
+            String token = System.getenv("B2_TOKEN");
+            if (token != null && destino.getPath().equals("/api/v1/evaluaciones")) {
+                solicitud.header("Authorization", "Bearer " + token);
+            }
+            HttpRequest peticion = solicitud.GET().build();
             HttpResponse<String> respuesta = HTTP.send(peticion, HttpResponse.BodyHandlers.ofString());
             return new Salida(respuesta.statusCode(), respuesta.body());
         } catch (IOException | InterruptedException error) {

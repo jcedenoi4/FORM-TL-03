@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "5f0c1a7e-6b2d-4c9a-8e31-7a4d2b9c6f10",
     "name": "API de Evaluación y actas de pre-sustentaciones",
-    "description": "Colección de los cinco endpoints del contrato OpenAPI del microservicio Evaluación y actas del PFC BCCP. Usa las variables de entorno base_url y token. Los ejemplos coinciden con docs/api/openapi.yaml.",
+    "description": "Ejecutar las primeras cinco solicitudes en orden con base_url y token del entorno local. La última conserva el ejemplo de actas del taller.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -94,84 +94,32 @@
           ],
           "body": "{\n  \"pagina\": 1,\n  \"tamano\": 20,\n  \"total\": 1,\n  \"elementos\": [\n    {\n      \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n      \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n      \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n      \"calificacion\": 8.75,\n      \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n      \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n    }\n  ]\n}"
         }
-      ]
-    },
-    {
-      "name": "2 · Consultar evaluación",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "evaluaciones",
-            ":evaluacionId"
-          ],
-          "variable": [
-            {
-              "key": "evaluacionId",
-              "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
-            }
-          ]
-        },
-        "description": "Consulta una evaluación por su identificador UUID."
-      },
-      "response": [
+      ],
+      "event": [
         {
-          "name": "200 · Evaluación consultada",
-          "originalRequest": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "evaluaciones",
-                ":evaluacionId"
-              ],
-              "variable": [
-                {
-                  "key": "evaluacionId",
-                  "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
-                }
-              ]
-            },
-            "description": "Consulta una evaluación por su identificador UUID."
-          },
-          "status": "OK",
-          "code": 200,
-          "_postman_previewlanguage": "json",
-          "header": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n  \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n}"
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"idCreado\");",
+              "pm.test(\"Listado paginado del tribunal\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const pagina = pm.response.json();",
+              "    pm.expect(pagina.pagina).to.equal(1);",
+              "    pm.expect(pagina.tamano).to.equal(20);",
+              "    pm.expect(pagina.total).to.be.a(\"number\");",
+              "    pm.expect(pagina.elementos).to.be.an(\"array\");",
+              "    const propia = pagina.elementos.find(e => e.docenteId === \"b225776d-02a5-425e-abbf-8309281ba809\" &&",
+              "        e.solicitudId === \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\");",
+              "    if (propia) pm.collectionVariables.set(\"idCreado\", propia.id);",
+              "});"
+            ]
+          }
         }
       ]
     },
     {
-      "name": "3 · Registrar evaluación",
+      "name": "2 · Registrar evaluación",
       "request": {
         "method": "POST",
         "header": [
@@ -258,6 +206,124 @@
           ],
           "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n  \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n}"
         }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Registro nuevo o rechazo de un duplicado conocido\", function () {",
+              "    const resultado = pm.response.json();",
+              "    if (pm.collectionVariables.get(\"idCreado\")) {",
+              "        pm.response.to.have.status(409);",
+              "        pm.expect(resultado.codigo).to.equal(\"EVALUACION_DUPLICADA\");",
+              "        pm.expect(resultado.mensaje).to.be.a(\"string\");",
+              "    } else {",
+              "        pm.response.to.have.status(201);",
+              "        pm.expect(resultado.id).to.be.a(\"string\");",
+              "        pm.expect(resultado.calificacion).to.equal(8.75);",
+              "        pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/v1/evaluaciones/\" + resultado.id);",
+              "        pm.collectionVariables.set(\"idCreado\", resultado.id);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · Consultar evaluación",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "evaluaciones",
+            ":evaluacionId"
+          ],
+          "variable": [
+            {
+              "key": "evaluacionId",
+              "value": "{{idCreado}}"
+            }
+          ]
+        },
+        "description": "Consulta una evaluación por su identificador UUID."
+      },
+      "response": [
+        {
+          "name": "200 · Evaluación consultada",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+                }
+              ]
+            },
+            "description": "Consulta una evaluación por su identificador UUID."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2\",\n  \"solicitudId\": \"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\",\n  \"docenteId\": \"b225776d-02a5-425e-abbf-8309281ba809\",\n  \"calificacion\": 8.75,\n  \"observaciones\": \"Aclarar la metodología y añadir evidencia de pruebas.\",\n  \"actualizadoEn\": \"2026-12-03T14:30:00-05:00\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"La evaluación pertenece al docente de demostración\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const e = pm.response.json();",
+              "    pm.expect(e.id).to.equal(pm.collectionVariables.get(\"idCreado\"));",
+              "    pm.expect(e.docenteId).to.equal(\"b225776d-02a5-425e-abbf-8309281ba809\");",
+              "    pm.expect(e.solicitudId).to.equal(\"4c21d58c-28f1-46c5-a0d5-9147a9f44c71\");",
+              "    pm.expect(e.calificacion).to.be.within(0, 10);",
+              "    pm.expect(e.observaciones).to.be.a(\"string\");",
+              "    pm.expect(e.actualizadoEn).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
       ]
     },
     {
@@ -288,7 +354,7 @@
           "variable": [
             {
               "key": "evaluacionId",
-              "value": "71f2f93d-d70d-4de6-a8d1-f0c6c997c3f2"
+              "value": "{{idCreado}}"
             }
           ]
         },
@@ -581,10 +647,53 @@
           ],
           "body": "{\n  \"codigo\": \"ERROR_INTERNO\",\n  \"mensaje\": \"No se pudo completar la operación.\"\n}"
         }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"La corrección devuelve la misma evaluación actualizada\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const e = pm.response.json();",
+              "    pm.expect(e.id).to.equal(pm.collectionVariables.get(\"idCreado\"));",
+              "    pm.expect(e.calificacion).to.equal(9);",
+              "    pm.expect(e.observaciones).to.equal(JSON.parse(pm.request.body.raw).observaciones);",
+              "});"
+            ]
+          }
+        }
       ]
     },
     {
-      "name": "5 · Generar acta",
+      "name": "5 · Consultar sin JWT",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/evaluaciones"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Se rechaza la consulta sin credenciales\", function () {",
+              "    pm.response.to.have.status(401);",
+              "    pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\");",
+              "    pm.expect(pm.response.json().codigo).to.equal(\"NO_AUTENTICADO\");",
+              "    pm.expect(pm.response.json().mensaje).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 · Generar acta (ejemplo de contrato pendiente de implementación)",
       "request": {
         "method": "POST",
         "header": [
