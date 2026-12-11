@@ -1,3 +1,93 @@
-% Darwin: objetivo, hipótesis, protocolo, resultados y discusión de B3.
 \section{B3. Escalado horizontal}
-Pendiente de ejecución y análisis por el integrante responsable.
+
+\subsection{Objetivo e hipótesis}
+Comparar el comportamiento del microservicio de Evaluación y actas con una y con
+tres réplicas detrás de un balanceador Nginx, con 500 solicitudes y 20 clientes
+simultáneos. Se espera que tres réplicas atiendan más solicitudes por segundo
+cuando el costo de cada solicitud está en el microservicio (validación del JWT y
+consulta a PostgreSQL). La mejora puede ser menor de lo esperado, porque las
+réplicas comparten una sola base de datos y el mismo equipo anfitrión, y los
+contenedores no tienen límites de CPU.
+
+\subsection{Balanceo con Nginx}
+En la composición se agregó el servicio \texttt{gateway} (Nginx 1.30.3), que
+publica el puerto 8080 indicado como servidor en el contrato OpenAPI. Al servicio
+\texttt{evaluacion} se le retiró el puerto publicado, porque dos réplicas no pueden
+ocupar el mismo puerto del anfitrión; tampoco tiene \texttt{container\_name}. Así,
+\texttt{docker compose up -d -{}-scale evaluacion=3} crea las réplicas adicionales.
+
+El bloque \texttt{upstream} declara un único servidor, \texttt{evaluacion:8003},
+con el parámetro \texttt{resolve}. Nginx consulta cada 5 segundos al DNS interno
+de Docker, que devuelve la dirección de cada réplica, y reparte las solicitudes
+por round robin \cite{nginx_upstream}. De esta forma no se fijan direcciones IP y
+el gateway incorpora o retira réplicas sin reiniciarse. Se mantienen conexiones
+persistentes con las réplicas (\texttt{keepalive}), un tiempo de conexión de 2 s
+y de lectura de 10 s. Si una réplica falla o devuelve 502 o 503, la solicitud se
+envía a otra; Nginx no repite POST ni PATCH, por lo que no se duplican
+evaluaciones. La cabecera \texttt{X-Replica} y el registro de acceso indican la
+réplica que atendió cada solicitud y los tiempos de respuesta.
+La Figura~\ref{fig:b3-arquitectura} resume la disposición de los contenedores.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figuras/b3/arquitectura-b3.png}
+\caption{Gateway Nginx y réplicas del servicio \texttt{evaluacion}. Las réplicas 2 y 3 existen solo en el escenario de tres réplicas.}
+\label{fig:b3-arquitectura}
+\end{figure}
+
+\subsection{Protocolo}
+El script \texttt{experimentos/b3/carga.py} recrea las réplicas antes de cada
+escenario, espera a que el gateway responda desde todas y envía 100 solicitudes
+de calentamiento que no se registran. Luego, 20 clientes con conexión persistente
+envían 500 solicitudes GET; cada cliente espera la respuesta antes de enviar la
+siguiente. Se realizan tres repeticiones y se alterna el orden de los escenarios
+para que ninguno se ejecute siempre primero. El cliente se ejecuta en el mismo
+equipo, con 16 CPU y 6,8 GiB de memoria asignados a Docker.
+\texttt{analysis/b3/analizar.py} obtiene, por repetición, las solicitudes exitosas
+y fallidas, la duración, el rendimiento y los percentiles de latencia.
+
+\subsection{Verificación preliminar}
+El servicio todavía expone solo \texttt{/actuator/health}; la ruta
+\texttt{/api/v1/evaluaciones} llega a la réplica, pero responde 404. Por ello, el
+11 de diciembre de 2026 se ejecutó el protocolo sobre \texttt{/actuator/health} para
+comprobar el balanceo y los scripts. En las 3000 solicitudes registradas no hubo
+errores, y en el escenario de tres réplicas cada una atendió 166 o 167
+solicitudes de cada repetición.
+
+\begin{table}[ht]
+\centering
+\caption{Verificación preliminar sobre \texttt{/actuator/health}: media de tres repeticiones de 500 solicitudes con 20 clientes.}
+\label{tab:b3-preliminar}
+\begin{tabular}{lrr}
+\hline
+Métrica & 1 réplica & 3 réplicas \\
+\hline
+Rendimiento (solicitudes/s) & 2036 & 1220 \\
+Rango del rendimiento (solicitudes/s) & 1143--2540 & 823--1640 \\
+Latencia media (ms) & 10,9 & 17,5 \\
+p50 / p90 (ms) & 10,3 / 16,2 & 14,8 / 29,1 \\
+p95 / p99 (ms) & 18,9 / 26,9 & 38,9 / 51,8 \\
+Latencia mínima / máxima (ms) & 3,1 / 51,8 & 4,1 / 75,0 \\
+Duración de la prueba (s) & 0,28 & 0,44 \\
+Errores & 0 de 1500 & 0 de 1500 \\
+\hline
+\end{tabular}
+\end{table}
+
+Con esta ruta, tres réplicas no mejoraron el rendimiento: fue menor y las
+latencias fueron mayores (Tabla~\ref{tab:b3-preliminar}). El resultado no
+permite evaluar la hipótesis. \texttt{/actuator/health} tarda pocos milisegundos y
+no usa la base de datos, así que es probable que una sola réplica, sin límite de
+CPU, no llegue a saturarse y que el tiempo medido dependa más del cliente, del
+reenvío de puertos de Docker Desktop y de Nginx, que se ejecutan en el mismo
+equipo. La prueba no separa estos factores. Además,
+con tres réplicas el calentamiento se reparte entre ellas y cada una recibe una
+tercera parte. Cada prueba dura menos de un segundo, y la tercera repetición fue
+más lenta en ambos escenarios, lo que indica que la carga del anfitrión influye
+en los resultados tanto como el número de réplicas.
+
+\subsection{Estado experimental}
+La medición de B3 queda pendiente de que la Parte A implemente
+\texttt{GET /api/v1/evaluaciones} y la emisión del JWT. El script ya acepta la
+ruta y el token, y se detiene sin registrar datos si alguna réplica no responde
+con un código 2xx.

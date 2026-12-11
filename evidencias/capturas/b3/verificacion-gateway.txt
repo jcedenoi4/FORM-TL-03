@@ -1,0 +1,55 @@
+# Verificación del gateway B3 - 2026-12-11 13:24 -0500
+# Equipo: Docker 29.9.3, 16 CPU, 7270682624 B de memoria para el motor Linux
+
+$ docker run --rm -v ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro nginx:1.30.3-alpine nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+$ docker compose up -d --wait --no-deps --scale evaluacion=1 evaluacion
+ Container ga-pe-u2-evaluacion-2 Stopped 
+ Container ga-pe-u2-evaluacion-2 Removed 
+ Container ga-pe-u2-evaluacion-3 Stopped 
+ Container ga-pe-u2-evaluacion-3 Removed 
+ Container ga-pe-u2-evaluacion-1 Healthy 
+NAME                       STATUS                        PORTS
+ga-pe-u2-bd-evaluacion-1   Up About a minute (healthy)   5432/tcp
+ga-pe-u2-evaluacion-1      Up 49 seconds (healthy)       8003/tcp
+ga-pe-u2-gateway-1         Up About a minute (healthy)   127.0.0.1:8080->8080/tcp
+
+$ 6 x curl -sD - http://127.0.0.1:8080/actuator/health | grep X-Replica
+      6 X-Replica: 172.25.0.2:8003
+
+$ docker compose up -d --wait --no-deps --scale evaluacion=3 evaluacion
+ Container ga-pe-u2-evaluacion-2 Healthy 
+ Container ga-pe-u2-evaluacion-3 Healthy 
+ Container ga-pe-u2-evaluacion-1 Healthy 
+NAME                       STATUS                        PORTS
+ga-pe-u2-bd-evaluacion-1   Up About a minute (healthy)   5432/tcp
+ga-pe-u2-evaluacion-1      Up About a minute (healthy)   8003/tcp
+ga-pe-u2-evaluacion-2      Up 12 seconds (healthy)       8003/tcp
+ga-pe-u2-evaluacion-3      Up 12 seconds (healthy)       8003/tcp
+ga-pe-u2-gateway-1         Up About a minute (healthy)   127.0.0.1:8080->8080/tcp
+
+$ 9 x curl -sD - http://127.0.0.1:8080/actuator/health | grep X-Replica
+      3 X-Replica: 172.25.0.2:8003
+      3 X-Replica: 172.25.0.4:8003
+      3 X-Replica: 172.25.0.5:8003
+
+$ docker inspect -f "{{.State.StartedAt}}" ga-pe-u2-gateway-1   (el gateway no se reinició al escalar)
+2026-12-11T18:23:10.359612005Z
+
+$ curl -si http://127.0.0.1:8080/api/v1/evaluaciones   (endpoint de la Parte A aún no implementado)
+HTTP/1.1 404 
+X-Replica: 172.25.0.2:8003
+{"timestamp":"2026-12-11T18:24:37.479+00:00","status":404,"error":"Not Found","path":"/api/v1/evaluaciones"}
+
+$ curl -s http://127.0.0.1:8080/otra
+{"codigo":"RECURSO_NO_ENCONTRADO","mensaje":"El recurso solicitado no está disponible."}
+
+$ docker compose logs gateway --tail 6
+2026-12-11T18:24:36+00:00 "GET /actuator/health HTTP/1.1" 200 replica=172.25.0.4:8003 upstream_s=0.006 total_s=0.005
+2026-12-11T18:24:36+00:00 "GET /actuator/health HTTP/1.1" 200 replica=172.25.0.2:8003 upstream_s=0.004 total_s=0.004
+2026-12-11T18:24:36+00:00 "GET /actuator/health HTTP/1.1" 200 replica=172.25.0.5:8003 upstream_s=0.005 total_s=0.005
+2026-12-11T18:24:36+00:00 "GET /actuator/health HTTP/1.1" 200 replica=172.25.0.4:8003 upstream_s=0.004 total_s=0.004
+2026-12-11T18:24:37+00:00 "GET /api/v1/evaluaciones HTTP/1.1" 404 replica=172.25.0.2:8003 upstream_s=0.032 total_s=0.033
+2026-12-11T18:24:37+00:00 "GET /otra HTTP/1.1" 404 replica=- upstream_s=- total_s=0.000

@@ -1,0 +1,9 @@
+$ python experimentos/b3/carga.py --ruta /actuator/health --salida data/b3/preliminar_salud.csv
+# inicio 2026-12-11 13:27:15 -0500
+1 réplica(s), repetición 1: 500/500 exitosas, 2424.4 sol/s, media 8.09 ms
+3 réplica(s), repetición 1: 500/500 exitosas, 1639.9 sol/s, media 11.99 ms
+3 réplica(s), repetición 2: 500/500 exitosas, 1197.3 sol/s, media 16.41 ms
+1 réplica(s), repetición 2: 500/500 exitosas, 2540.2 sol/s, media 7.66 ms
+1 réplica(s), repetición 3: 500/500 exitosas, 1143.3 sol/s, media 17.04 ms
+3 réplica(s), repetición 3: 500/500 exitosas, 822.5 sol/s, media 23.96 ms
+# fin 2026-12-11 13:28:25 -0500
