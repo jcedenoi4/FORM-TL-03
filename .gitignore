@@ -1,6 +1,19 @@
+# Configuracion privada y archivos locales
 _local/
+.env
+.env.*
+!.env.example
+
+# Compilacion y archivos temporales
+**/target/
+**/__pycache__/
+*.pyc
 *.aux
+*.bbl
+*.bcf
+*.blg
 *.log
 *.out
+*.run.xml
 *.toc
 *.synctex.gz

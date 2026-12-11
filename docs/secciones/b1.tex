@@ -1,0 +1,27 @@
+\section{B1. Efecto del multi-stage build}
+
+\subsection{Objetivo e hipótesis}
+Comparar dos formas de empaquetar el mismo microservicio de Evaluación y actas.
+Se espera que la imagen multietapa tenga un tamaño inferior al de una sola etapa,
+porque conserva el entorno de ejecución de Java y el archivo JAR, sin las
+herramientas de construcción de Maven. La hipótesis se comprobará con mediciones.
+
+\subsection{Contenerización}
+Se mantiene Java 21, Spring Boot y Maven, empleados en la entrega 2 del PFC.
+En ambas variantes, se copia primero el archivo \texttt{pom.xml} y se recuperan
+las dependencias; después se copia \texttt{src} y se construye el JAR.
+Este orden evita repetir la descarga de dependencias cuando únicamente cambia
+el código fuente. La separación entre construcción y ejecución permite
+reducir el contenido de la imagen final \cite{rosa2025}.
+
+La variante de una etapa conserva Maven y el JDK. En la variante multietapa,
+\texttt{COPY --from=build} transfiere únicamente el JAR a la imagen de ejecución.
+Los dos contenedores usan el usuario \texttt{servicio}, el puerto 8003 y una
+verificación periódica en \texttt{/actuator/health}. El archivo
+\texttt{.dockerignore} evita enviar al contexto de construcción archivos de
+configuración local y artefactos generados.
+
+\subsection{Estado experimental}
+El día 1 se prepararon las dos configuraciones. La ejecución definitiva queda
+pendiente de integrar los endpoints del contrato y disponer de Docker operativo.
+No se incluyen tiempos, tamaños ni evidencias que no provengan de mediciones.

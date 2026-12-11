@@ -1,0 +1,51 @@
+# Base de integración para GA-PE-U2. Completar API y persistencia en Parte A.
+name: ga-pe-u2
+services:
+  evaluacion:
+    build:
+      context: ./src/evaluacion
+      dockerfile: Dockerfile
+    image: ga-pe-u2-evaluacion:local
+    environment:
+      DB_URL: jdbc:postgresql://bd-evaluacion:5432/evaluacion
+      DB_USUARIO: ${DB_USUARIO:?falta DB_USUARIO}
+      DB_CONTRASENA: ${DB_CONTRASENA:?falta DB_CONTRASENA}
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET}
+    ports:
+      - "127.0.0.1:${EVALUACION_PORT:-8003}:8003"
+    depends_on:
+      bd-evaluacion:
+        condition: service_healthy
+    networks: [interna, publica]
+    restart: unless-stopped
+  bd-evaluacion:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: evaluacion
+      POSTGRES_USER: ${DB_USUARIO:?falta DB_USUARIO}
+      POSTGRES_PASSWORD: ${DB_CONTRASENA:?falta DB_CONTRASENA}
+    volumes:
+      - datos-evaluacion:/var/lib/postgresql/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  portainer:
+    image: portainer/portainer-ce:2.21.5
+    ports:
+      - "127.0.0.1:${PORTAINER_PORT:-9000}:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - datos-portainer:/data
+    networks: [publica]
+    restart: unless-stopped
+networks:
+  interna:
+    internal: true
+  publica:
+volumes:
+  datos-evaluacion:
+  datos-portainer:

@@ -1,0 +1,14 @@
+# Control experimental: compilación y ejecución en la misma imagen.
+FROM maven:3.9.9-eclipse-temurin-21
+WORKDIR /app
+COPY pom.xml ./
+RUN mvn -B -ntp dependency:go-offline
+COPY src ./src
+RUN mvn -B -ntp package -DskipTests
+# curl y wget pueden variar en la imagen Maven; usar curl para salud.
+RUN groupadd -r servicio && useradd -r -g servicio servicio
+USER servicio
+EXPOSE 8003
+HEALTHCHECK --interval=2s --timeout=2s --start-period=30s --retries=15 \
+    CMD curl -fsS http://127.0.0.1:8003/actuator/health >/dev/null || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "target/evaluacion.jar"]
