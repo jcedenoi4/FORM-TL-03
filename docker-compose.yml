@@ -11,12 +11,28 @@ services:
       DB_USUARIO: ${DB_USUARIO:?falta DB_USUARIO}
       DB_CONTRASENA: ${DB_CONTRASENA:?falta DB_CONTRASENA}
       JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET}
-    ports:
-      - "127.0.0.1:${EVALUACION_PORT:-8003}:8003"
+    # Sin puerto publicado ni container_name: se accede por el gateway y se
+    # puede escalar con --scale evaluacion=3 (B3).
     depends_on:
       bd-evaluacion:
         condition: service_healthy
     networks: [interna, publica]
+    restart: unless-stopped
+  gateway:
+    image: nginx:1.30.3-alpine
+    volumes:
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      evaluacion:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/salud"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks: [publica]
     restart: unless-stopped
   bd-evaluacion:
     image: postgres:16.6-alpine

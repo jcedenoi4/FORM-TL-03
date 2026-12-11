@@ -9,13 +9,15 @@ y su contrato original en `docs/api/openapi.yaml`.
 - Día 1 (Jilmar): Dockerfile de una etapa, Dockerfile multietapa, .dockerignore y base Java 21 / Spring Boot con healthcheck.
 - Día 2 (Jilmar): script de B1 y ejecución de tres repeticiones, pendiente.
 - Día 3 (Jilmar): CSV, tablas, gráficos, discusión y conclusiones, pendiente.
-- Parte A, B2 y B3: pendientes de los integrantes responsables. La composición y el módulo son bases de integración; todavía no implementan los endpoints, JWT ni persistencia.
+- B3 (Darwin): gateway Nginx, escalado a tres réplicas y scripts de carga verificados sobre /actuator/health; la medición con la API queda pendiente de la Parte A (ver experimentos/b3).
+- Parte A y B2: pendientes de los integrantes responsables. La composición y el módulo son bases de integración; todavía no implementan los endpoints, JWT ni persistencia.
 
 ## Organización
 
 | Ruta | Contenido |
 | --- | --- |
 | src/evaluacion/ | Microservicio, Dockerfile multietapa y Dockerfile.single |
+| deploy/ | Scripts iniciales de PostgreSQL y configuración de Nginx |
 | experimentos/ | Scripts de B1, B2 y B3 |
 | data/ | CSV experimentales y SHA256SUMS, al ejecutar los experimentos |
 | analysis/ | Scripts de análisis |
@@ -46,6 +48,9 @@ versión del código y las mismas condiciones de ejecución.
 Crear localmente .env a partir de .env.example, reemplazar las credenciales de ejemplo
 y ejecutar `docker compose up --build -d`. Completar y validar la Parte A antes de la
 demostración. No publicar .env ni secretos.
+
+El punto de entrada es el gateway Nginx en `http://localhost:8080`; el microservicio
+no publica su puerto para poder escalarlo con `docker compose up -d --scale evaluacion=3`.
 
 ## Informe LaTeX
 
