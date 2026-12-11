@@ -1,0 +1,67 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "B2 · 1 Levantar el sistema",
+      "detail": "docker compose up -d --wait (construye la imagen si hace falta)",
+      "type": "shell",
+      "command": "docker compose up -d --wait",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "B2 · 2 Medir (5 repeticiones)",
+      "detail": "E1 base caída, E2 kill del servicio, E3 persistencia",
+      "type": "shell",
+      "command": "java experimentos/b2/MedirB2.java --repeticiones 5",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "B2 · 3 Analizar y graficar",
+      "detail": "data/b2/resumen.csv y docs/figuras/b2/recuperacion.png",
+      "type": "shell",
+      "command": "java analysis/b2/AnalizarB2.java",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "B2 · Flujo completo",
+      "detail": "Levantar, medir y analizar en orden",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "B2 · 1 Levantar el sistema",
+        "B2 · 2 Medir (5 repeticiones)",
+        "B2 · 3 Analizar y graficar"
+      ],
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "B2 · Ver estado de los contenedores",
+      "type": "shell",
+      "command": "docker compose ps",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "B2 · Detener (conserva los datos)",
+      "type": "shell",
+      "command": "docker compose down",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "B2 · Detener y borrar datos",
+      "detail": "Borra el volumen datos-evaluacion: solo para reinicializar el esquema",
+      "type": "shell",
+      "command": "docker compose down -v",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}
