@@ -1,0 +1,23 @@
+repeticion,escenario,codigo_http,cuerpo,health_api,health_db,tiempo_s,restart_count,fecha_hora
+1,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:31:46.434+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.034,1,2026-12-11 16:31:47
+1,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,1,2026-12-11 16:31:48
+1,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.007,1,2026-12-11 16:31:55
+1,E2-servicio-matado,200,vuelta=0.66s,healthy,healthy,4.884,2,2026-12-11 16:32:03
+2,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:32:05.688+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.033,2,2026-12-11 16:32:06
+2,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,2,2026-12-11 16:32:08
+2,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.008,2,2026-12-11 16:32:14
+2,E2-servicio-matado,200,vuelta=0.73s,healthy,healthy,4.681,3,2026-12-11 16:32:21
+3,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:32:24.322+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.034,3,2026-12-11 16:32:25
+3,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,3,2026-12-11 16:32:26
+3,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.012,3,2026-12-11 16:32:33
+3,E2-servicio-matado,200,vuelta=0.64s,starting,healthy,5.417,4,2026-12-11 16:32:41
+4,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:32:43.877+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",starting,detenido,0.034,4,2026-12-11 16:32:45
+4,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,4,2026-12-11 16:32:46
+4,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.007,4,2026-12-11 16:32:53
+4,E2-servicio-matado,200,vuelta=0.66s,starting,healthy,4.481,5,2026-12-11 16:32:59
+5,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:33:02.250+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.039,5,2026-12-11 16:33:03
+5,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,5,2026-12-11 16:33:04
+5,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.007,5,2026-12-11 16:33:11
+5,E2-servicio-matado,200,vuelta=0.70s,healthy,healthy,4.691,6,2026-12-11 16:33:18
+6,E3-persistencia-tras-reiniciar,200,antes=1 despues=1,healthy,healthy,,6,2026-12-11 16:33:33
+6,E3-persistencia-tras-recrear,200,antes=1 despues=1,healthy,healthy,,6,2026-12-11 16:33:34
