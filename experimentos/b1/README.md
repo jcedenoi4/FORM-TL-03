@@ -70,3 +70,19 @@ tablas, gráficos y conclusiones se analizan después, en el día 3.
 
 El comando terminó correctamente y eliminó solo el proyecto PostgreSQL
 temporal del experimento, conservando las imágenes para comprobar su tamaño.
+
+## Día 3 - Análisis de las mediciones
+
+Desde la raíz del repositorio, con R 4.6 o posterior:
+
+```powershell
+Rscript analysis/b1/analizar_b1.R
+```
+
+El script verifica el SHA-256 y las seis filas de la ejecución del 11/12/2026.
+Genera el [resumen CSV](../../data/b1/20261211t191735-6d19f3/b1_resumen.csv)
+con medias, desviaciones estándar muestrales, mínimos, máximos y reducciones
+porcentuales. También genera [las tablas](../../docs/figuras/b1/tablas_b1.tex)
+y los gráficos de [tamaño](../../docs/figuras/b1/b1-tamano-promedio.png) y
+[tiempos](../../docs/figuras/b1/b1-tiempos-promedio.png) usados en la
+[sección B1](../../docs/secciones/b1.tex) del informe.

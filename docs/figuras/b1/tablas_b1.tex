@@ -1,0 +1,36 @@
+% Generado por analysis/b1/analizar_b1.R a partir de b1.csv.
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mediciones de las dos imágenes por repetición. Tamaño en MB decimales y tiempos en segundos.}
+\label{tab:b1-mediciones}
+\begin{tabular}{clrrrr}
+\hline
+Rep. & Variante & Tamaño & Sin caché & Con caché & Hasta healthy \\
+\hline
+1 & Una etapa & 374,94 & 87,72 & 22,28 & 13,14 \\
+1 & Multietapa & 97,92 & 67,90 & 4,62 & 12,47 \\
+2 & Una etapa & 374,95 & 82,69 & 18,29 & 18,47 \\
+2 & Multietapa & 97,92 & 61,58 & 16,79 & 12,32 \\
+3 & Una etapa & 374,95 & 78,16 & 20,89 & 12,38 \\
+3 & Multietapa & 97,92 & 70,79 & 5,93 & 6,61 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Media y desviación estándar muestral de tres repeticiones por variante. La reducción toma como referencia la imagen de una etapa.}
+\label{tab:b1-resumen}
+\begin{tabular}{lrrr}
+\hline
+Métrica & Una etapa & Multietapa & Reducción \\
+\hline
+Tamaño (MB) & 374,95 $\pm$ 0,000345 & 97,92 $\pm$ 0,000004 & 73,88\% \\
+Construcción sin caché (s) & 82,85 $\pm$ 4,78 & 66,76 $\pm$ 4,71 & 19,43\% \\
+Reconstrucción con caché (s) & 20,49 $\pm$ 2,03 & 9,11 $\pm$ 6,68 & 55,52\% \\
+Arranque hasta healthy (s) & 14,66 $\pm$ 3,32 & 10,47 $\pm$ 3,35 & 28,62\% \\
+\hline
+\end{tabular}
+\end{table}

@@ -25,17 +25,61 @@ Mendoza Bermello Angello Agustin --- B2\par
 Sanchez Vera Darwin Joel --- B3\par
 Zambrano Triviño Leonel Leonidas --- Parte A\par
 \vfill
-10 de diciembre de 2026\par
+12 de diciembre de 2026\par
 \url{https://github.com/jcedenoi4/FORM-TL-03}\par
 \end{titlepage}
-% Borrador de integración: completar con resultados verificados.
+
+% Parte A (Leonel): diagrama de contenedores, redes y volúmenes, relación
+% con la entrega 2, fragmentos de Dockerfile y Compose explicados y
+% correspondencia entre el contrato OpenAPI y las pruebas de Postman.
 \input{secciones/parte-a}
 \input{secciones/b1}
+% B2 (Angello) y B3 (Darwin): documentar objetivo e hipótesis, entorno,
+% protocolo, tablas y gráficos generados, discusión y conclusión.
 \input{secciones/b2}
 \input{secciones/b3}
 \section{Discusión y conclusiones}
-Pendientes hasta disponer de las mediciones reales.
+\subsection{Contenerización del servicio (B1)}
+En B1, la imagen multietapa pasó de 374,95 a 97,92 MB en promedio, una
+reducción del 73,88\,\%. El arranque hasta el estado saludable pasó de 14,66
+a 10,47 s en promedio. Con estos resultados se propone usar el Dockerfile
+multietapa para desplegar el servicio de Evaluación y actas. La reducción de
+tamaño fue consistente en las tres repeticiones. Los tiempos corresponden a
+un solo equipo y las dos imágenes usan entornos de ejecución distintos,
+por lo que esas diferencias no se pueden atribuir únicamente al número de
+etapas del Dockerfile.
+
+% Angello: sintetizar el resultado de B2, con cifras y límites de la prueba.
+% Darwin: sintetizar el resultado de B3 y relacionar balanceo, transparencia
+% de replicación y disponibilidad con las condiciones medidas.
+% Equipo: acordar la decisión de despliegue para el PFC y revisar las
+% amenazas a la validez a partir de los resultados de B1, B2 y B3.
+
 \section{Aportes y declaración de uso de IA}
-Pendiente de registrar los enlaces a commits reales y las declaraciones individuales revisadas.
+\begin{table}[htbp]
+\centering
+\small
+\caption{Aportes por integrante.}
+\begin{tabular}{@{}p{0.21\linewidth}p{0.50\linewidth}p{0.22\linewidth}@{}}
+\hline
+Integrante & Aporte & Commits \\
+\hline
+Jilmar Cedeño & Dockerfiles, protocolo y medición de B1. El análisis, las
+tablas y los gráficos del día 3 se incorporan en esta revisión. &
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/c1c9abdd025054d05dd424da0952ebdfb7656cfc}{\texttt{c1c9abd}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/364c422ab01932c39c0f5a6502e94aa2b498f7ca}{\texttt{364c422}} \\
+Angello Mendoza & B2. Pendiente de detallar por el integrante. & Pendiente \\
+Darwin Sánchez & B3. Pendiente de detallar por el integrante. & Pendiente \\
+Leonel Zambrano & Parte A. Pendiente de detallar por el integrante. & Pendiente \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Declaración de Jilmar Cedeño.} Usé Codex como apoyo para preparar el
+script de medición, analizar los datos de B1 y revisar cómo se presentan en
+el informe. Ejecuté las pruebas en mi equipo y comprobé las seis mediciones
+con el CSV original y su suma SHA-256.
+
+% Agregar las declaraciones individuales tras la revisión de sus autores.
 \printbibliography
 \end{document}

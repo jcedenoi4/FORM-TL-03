@@ -22,6 +22,11 @@ verificación periódica en \texttt{/actuator/health}. El archivo
 configuración local y artefactos generados.
 
 \subsection{Protocolo experimental}
+Se usó Windows 11 en un equipo x86-64 con procesador Intel y ocho CPU
+lógicas. Docker Engine 29.7.2 disponía de ocho CPU y 7,60 GiB de memoria.
+El archivo \texttt{entorno.json} conserva la identificación exacta del
+procesador y la configuración de Docker.
+
 La comparación se automatiza con \texttt{experimentos/b1/medir\_b1.py}.
 Se realizan tres repeticiones por variante, alternando el orden. Las imágenes
 base se descargan antes de medir y se inicializa una instancia PostgreSQL de
@@ -41,11 +46,68 @@ El CSV conserva cada medición, sus hashes de fuente y el identificador de
 imagen; el archivo de entorno identifica el equipo, el commit y la versión
 de Docker. Los resultados y las evidencias se conservan sin modificar.
 
-\subsection{Estado experimental}
+\subsection{Resultados}
 El 11 de diciembre de 2026 se completaron las tres repeticiones de cada variante
 sobre el commit \texttt{982b310}, con Docker Engine 29.7.2 en Windows 11. Se
 guardaron las seis mediciones originales, todas con estado \texttt{healthy}
 y respuesta HTTP 401 sin token, junto con el archivo de entorno, las evidencias
 y la suma SHA-256 del CSV. Se verificó que las dos variantes de cada repetición
-tuvieran los mismos hashes de código fuente. El análisis estadístico y las
-conclusiones cuantificadas se incorporarán en el día 3.
+tuvieran los mismos hashes de código fuente.
+Las capturas muestran la
+\href{https://github.com/jcedenoi4/FORM-TL-03/blob/364c422ab01932c39c0f5a6502e94aa2b498f7ca/evidencias/capturas/b1/b1-01-ejecucion-experimento.png}{ejecución de las seis mediciones}
+y la
+\href{https://github.com/jcedenoi4/FORM-TL-03/blob/364c422ab01932c39c0f5a6502e94aa2b498f7ca/evidencias/capturas/b1/b1-02-tamanos-y-mediciones.png}{salida con tamaños y tiempos}.
+
+El script \texttt{analysis/b1/analizar\_b1.R} comprueba la integridad del CSV y
+genera un resumen con la media, la desviación estándar muestral y los extremos.
+Un MB equivale a un millón de bytes. La reducción se calcula dividiendo la
+diferencia entre las medias por la media de una etapa y multiplicando por 100.
+Las Tablas~\ref{tab:b1-mediciones} y~\ref{tab:b1-resumen} muestran las
+repeticiones y su comparación.
+
+\input{figuras/b1/tablas_b1}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{figuras/b1/b1-tamano-promedio.png}
+\caption{Tamaño medio de las imágenes Docker en las tres repeticiones de B1.}
+\label{fig:b1-tamano}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figuras/b1/b1-tiempos-promedio.png}
+\caption{Tiempos por variante. Cada barra representa la media de tres mediciones y cada punto representa una repetición.}
+\label{fig:b1-tiempos}
+\end{figure}
+
+\subsection{Discusión}
+La reducción más estable fue la del tamaño (Figura~\ref{fig:b1-tamano}). La
+imagen multietapa ocupó en promedio 97,92 MB y la de una etapa 374,95 MB.
+Entre repeticiones, el tamaño varió 8 bytes en la multietapa y 655 bytes en la
+de una etapa. La imagen final multietapa contiene un JRE sobre Alpine y el JAR,
+mientras que la de una etapa mantiene el JDK y las herramientas de construcción.
+El resultado corresponde a la comparación de estos dos Dockerfile completos,
+que también emplean bases de ejecución distintas.
+
+La Figura~\ref{fig:b1-tiempos} muestra que la reconstrucción con caché redujo
+el tiempo medio un 75,27\% en la imagen de una etapa y un 86,35\% en la
+multietapa respecto a sus propias construcciones sin caché. El cambio se
+limitó a un comentario Java y dejó intacto el \texttt{pom.xml}, por lo que
+Docker pudo reutilizar la capa de dependencias. En la variante multietapa,
+la reconstrucción con caché tardó entre 4,62 y 16,79 s. Ese rango muestra que
+los tiempos pueden variar incluso con el mismo protocolo.
+
+El arranque hasta \texttt{healthy} osciló entre 12,38 y 18,47 s para una etapa
+y entre 6,61 y 12,47 s para multietapa. Las mediciones incluyen la creación
+del contenedor y la espera por el indicador de salud, con PostgreSQL ya
+disponible. Las tres repeticiones en un solo equipo permiten describir la
+diferencia observada bajo esas condiciones. Para estimar el comportamiento
+en otro entorno harían falta más repeticiones y otros anfitriones.
+
+\subsection{Conclusión de B1}
+Los datos respaldan la hipótesis. El Dockerfile multietapa redujo el tamaño
+medio un 73,88\%, equivalente a 277,02 MB por imagen. También registró medias
+menores en la construcción sin caché (19,43\%), la reconstrucción con caché
+(55,52\%) y el arranque hasta \texttt{healthy} (28,62\%). La reducción del
+tamaño es el resultado más consistente para elegir esta variante de despliegue.
