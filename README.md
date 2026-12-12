@@ -7,7 +7,7 @@ y su contrato original en `docs/api/openapi.yaml`.
 ## Estado de la práctica
 
 - Día 1 (Jilmar): Dockerfile de una etapa, Dockerfile multietapa, .dockerignore y base Java 21 / Spring Boot con healthcheck.
-- Día 2 (Jilmar): script de B1 y ejecución de tres repeticiones, pendiente.
+- Día 2 (Jilmar): [script y protocolo B1](experimentos/b1/README.md); tres repeticiones por variante ejecutadas, CSV original y evidencias guardados.
 - Día 3 (Jilmar): CSV, tablas, gráficos, discusión y conclusiones, pendiente.
 - B3 (Darwin): gateway Nginx, escalado a tres réplicas y scripts de carga verificados sobre /actuator/health; la medición con la API queda pendiente de la Parte A (ver experimentos/b3).
 - Parte A (Leonel): registro, listado, consulta y corrección de evaluaciones con JWT y PostgreSQL. [Pruebas con Postman y emisión del token](docs/api/README.md). Queda pendiente generar el acta.

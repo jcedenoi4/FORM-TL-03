@@ -21,7 +21,31 @@ verificación periódica en \texttt{/actuator/health}. El archivo
 \texttt{.dockerignore} evita enviar al contexto de construcción archivos de
 configuración local y artefactos generados.
 
+\subsection{Protocolo experimental}
+La comparación se automatiza con \texttt{experimentos/b1/medir\_b1.py}.
+Se realizan tres repeticiones por variante, alternando el orden. Las imágenes
+base se descargan antes de medir y se inicializa una instancia PostgreSQL de
+prueba en un proyecto independiente de Docker Compose. Ambas variantes se
+construyen desde la misma fuente versionada.
+
+Para cada repetición se mide primero la construcción con
+\texttt{docker build --no-cache}. En una copia temporal de la fuente se añade
+un comentario Java, conservando el archivo de dependencias; después se mide
+la reconstrucción con caché. El tamaño en bytes corresponde al atributo
+\texttt{Size} de \texttt{docker image inspect}. El arranque se cronometra desde
+la creación del contenedor hasta el estado \texttt{healthy}, con la base de
+datos previamente disponible. También se comprueba que la consulta protegida
+sin token devuelva HTTP 401.
+
+El CSV conserva cada medición, sus hashes de fuente y el identificador de
+imagen; el archivo de entorno identifica el equipo, el commit y la versión
+de Docker. Los resultados y las evidencias se conservan sin modificar.
+
 \subsection{Estado experimental}
-El día 1 se prepararon las dos configuraciones. La ejecución definitiva queda
-pendiente de integrar los endpoints del contrato y disponer de Docker operativo.
-No se incluyen tiempos, tamaños ni evidencias que no provengan de mediciones.
+El 11 de diciembre de 2026 se completaron las tres repeticiones de cada variante
+sobre el commit \texttt{982b310}, con Docker Engine 29.7.2 en Windows 11. Se
+guardaron las seis mediciones originales, todas con estado \texttt{healthy}
+y respuesta HTTP 401 sin token, junto con el archivo de entorno, las evidencias
+y la suma SHA-256 del CSV. Se verificó que las dos variantes de cada repetición
+tuvieran los mismos hashes de código fuente. El análisis estadístico y las
+conclusiones cuantificadas se incorporarán en el día 3.

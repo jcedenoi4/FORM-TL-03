@@ -1,0 +1,17 @@
+{
+  "inicio": "2026-12-11T19:17:35-05:00",
+  "commit": "982b3109f689f6f6843ba9d28260aaccb6c30598",
+  "usuario": "User Program",
+  "equipo": "DESKTOP-GTVSQ58",
+  "sistema": "Windows-11-10.0.26200-SP0",
+  "procesador": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "cpu_logicas_host": 8,
+  "docker_version": "29.7.2",
+  "cpus_docker": 8,
+  "memoria_docker_bytes": 8161726464,
+  "arquitectura": "x86_64",
+  "repeticiones": 3,
+  "condiciones": "Sin caché: --no-cache. Con caché: comentario en una línea Java. Base de datos aislada y preparada antes de cronometrar arranque.",
+  "estado": "completo",
+  "fin": "2026-12-11T19:29:36-05:00"
+}
