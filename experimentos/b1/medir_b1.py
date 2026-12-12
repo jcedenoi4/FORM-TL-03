@@ -172,7 +172,8 @@ def main():
             temp = Path(temp)
             env_file = temp / ".env"
             env_file.write_text("DB_USUARIO=evaluacion\nDB_CONTRASENA=" + secrets.token_hex(24)
-                                + "\nJWT_SECRET=" + secrets.token_hex(32) + "\n",
+                                + "\nJWT_SECRET=" + secrets.token_hex(32)
+                                + "\nMINIO_USUARIO=prueba_b1\nMINIO_CLAVE=" + secrets.token_hex(24) + "\n",
                                 encoding="utf-8")
             # Descarga de bases fuera del cronómetro: no confundir pull con build.
             images = set()

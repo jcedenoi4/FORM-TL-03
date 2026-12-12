@@ -40,8 +40,15 @@ class ErroresApi {
                 "El docente ya registró una evaluación para este expediente."));
     }
 
-    @ExceptionHandler({DataAccessException.class, TransactionException.class})
-    ResponseEntity<ErrorApi> falloBase() {
+    @ExceptionHandler(Actas.Incompletas.class)
+    ResponseEntity<ErrorApi> incompletas() {
+        return ResponseEntity.status(409).body(new ErrorApi("EVALUACIONES_INCOMPLETAS",
+                "El acta requiere las tres evaluaciones vigentes del tribunal."));
+    }
+
+    @ExceptionHandler({DataAccessException.class, TransactionException.class, java.io.IOException.class,
+            software.amazon.awssdk.core.exception.SdkException.class})
+    ResponseEntity<ErrorApi> falloInterno() {
         return ResponseEntity.internalServerError().body(new ErrorApi("ERROR_INTERNO",
                 "No se pudo completar la operación."));
     }

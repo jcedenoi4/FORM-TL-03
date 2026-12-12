@@ -9,8 +9,8 @@ y su contrato original en `docs/api/openapi.yaml`.
 - Día 1 (Jilmar): Dockerfile de una etapa, Dockerfile multietapa, .dockerignore y base Java 21 / Spring Boot con healthcheck.
 - Día 2 (Jilmar): [script y protocolo B1](experimentos/b1/README.md); tres repeticiones por variante ejecutadas, CSV original y evidencias guardados.
 - Día 3 (Jilmar): [análisis B1](experimentos/b1/README.md#día-3---análisis-de-las-mediciones), CSV de resumen, tablas, gráficos, discusión y conclusión en el informe.
-- B3 (Darwin): gateway Nginx, escalado a tres réplicas y scripts de carga verificados sobre /actuator/health; la medición con la API queda pendiente de la Parte A (ver experimentos/b3).
-- Parte A (Leonel): registro, listado, consulta y corrección de evaluaciones con JWT y PostgreSQL. [Pruebas con Postman y emisión del token](docs/api/README.md). Queda pendiente generar el acta.
+- B3 (Darwin): Nginx y carga con una y tres réplicas sobre la ruta de salud. Queda pendiente repetir la carga con la [consulta autenticada](experimentos/b3/README.md).
+- Parte A (Leonel): evaluaciones con JWT y PostgreSQL, generación de actas y descarga de versiones en PDF desde MinIO. [Pruebas con Postman y emisión del token](docs/api/README.md).
 - B2 (Angello): [protocolo de recuperación y persistencia](experimentos/b2/README.md). Para medir la API protegida se requiere un token vigente.
 
 ## Organización
@@ -43,10 +43,24 @@ versión del código en las dos variantes. El indicador de salud consulta Postgr
 ## Despliegue grupal
 
 En el primer arranque, copiar `.env.example` a `.env`. Reemplazar la contraseña
-y definir un `JWT_SECRET` aleatorio de al menos 32 bytes. Desde la raíz, ejecutar
+y definir un `JWT_SECRET` aleatorio de al menos 32 bytes. Configurar también
+`MINIO_USUARIO` y una `MINIO_CLAVE` propia de al menos ocho caracteres.
+Si ya se tenía un archivo `.env`, añadir esas dos variables y conservar los
+datos de acceso de PostgreSQL. Desde la raíz, ejecutar
 `docker compose up --build -d --wait` y consultar
 `http://localhost:8080/actuator/health`. Portainer escucha en `http://localhost:9000`.
 Los archivos de `deploy/db` se ejecutan al inicializar el volumen de PostgreSQL.
+
+Si el volumen ya existía antes de integrar las actas, aplicar la migración
+una vez con la base en marcha. El script conserva las notas que ya existan.
+
+```powershell
+docker compose exec -T bd-evaluacion sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/03-actas.sql'
+```
+
+El servicio guarda cada PDF en el bucket privado `actas-bccp`. Compose usa
+la [imagen comunitaria de MinIO](https://github.com/intikhab49/minio-from-source)
+fijada en el archivo de despliegue y limita su acceso a la red interna.
 
 El punto de entrada es el gateway Nginx en `http://localhost:8080`; el microservicio
 no publica su puerto para poder escalarlo con `docker compose up -d --scale evaluacion=3`.
@@ -62,7 +76,8 @@ $env:B3_TOKEN = $env:B2_TOKEN
 ## Informe LaTeX
 
 Archivo principal: `docs/informe_practica.tex`. Desde docs, con MiKTeX o TeX Live
-y biblatex, biber, babel y graphicx:
+y las dependencias Latin Modern, TikZ, biblatex, biblatex-ieee, biber,
+babel con español, geometry, hyperref y graphicx:
 
 ```text
 pdflatex informe_practica.tex

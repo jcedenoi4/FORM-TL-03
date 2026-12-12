@@ -38,13 +38,12 @@ servicio. Sus datos tienen el prefijo `preliminar_salud` y sirven para comprobar
 balanceo y los scripts; no son el resultado de B3, porque esa ruta no valida JWT
 ni consulta PostgreSQL.
 
-La medición definitiva queda pendiente de que la Parte A implemente
-`GET /api/v1/evaluaciones` y la emisión del JWT. Con el token del docente
+Para medir la consulta de evaluaciones con JWT se usa el token del docente
 `b225776d-02a5-425e-abbf-8309281ba809`, que integra el tribunal de los datos de
 `deploy/db/02-datos.sql`:
 
 ```powershell
-$env:B3_TOKEN = "<token emitido por la Parte A>"
+$env:B3_TOKEN = python docs/api/token_demo.py
 python experimentos/b3/carga.py --ruta "/api/v1/evaluaciones?pagina=1&tamano=20" --salida data/b3/evaluaciones.csv
 python analysis/b3/analizar.py data/b3/evaluaciones.csv
 ```

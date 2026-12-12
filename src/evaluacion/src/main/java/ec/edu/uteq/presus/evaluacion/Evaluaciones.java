@@ -16,7 +16,7 @@ import java.util.UUID;
 class Evaluaciones {
     record Pagina(int pagina, int tamano, long total, List<Evaluacion> elementos) {}
 
-    private static final RowMapper<Evaluacion> FILA = (rs, indice) -> new Evaluacion(
+    static final RowMapper<Evaluacion> FILA = (rs, indice) -> new Evaluacion(
             rs.getObject("id", UUID.class), rs.getObject("solicitud_id", UUID.class),
             rs.getObject("docente_id", UUID.class), rs.getBigDecimal("calificacion"),
             rs.getString("observaciones"), rs.getObject("actualizado_en", OffsetDateTime.class));

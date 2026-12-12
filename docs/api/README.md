@@ -1,7 +1,8 @@
 # API del taller y de la práctica
 
-El contrato `openapi.yaml` incluye cinco operaciones. La aplicación implementa
-las cuatro de evaluaciones. La generación del acta sigue pendiente.
+El contrato `openapi.yaml` incluye cuatro operaciones de evaluaciones y una
+de generación de actas. El campo `documentoUrl` permite descargar el PDF con
+el mismo JWT a través del gateway.
 
 ## Ejecución en Postman
 
@@ -12,7 +13,8 @@ las cuatro de evaluaciones. La generación del acta sigue pendiente.
    `evaluacion-actas.postman_environment.json`. Seleccionar el entorno local.
    Pegar el JWT en el valor local de `token`, sin el prefijo Bearer.
    Si se cambió `GATEWAY_PORT`, ajustar también `base_url`.
-3. En el Runner marcar las solicitudes 1 a 5 y ejecutarlas en orden.
+3. En el Runner ejecutar las siete solicitudes en orden. La sexta guarda el
+   identificador del acta que usa la séptima para descargar el documento.
 
 | Solicitud | Resultado esperado |
 | --- | --- |
@@ -21,7 +23,15 @@ las cuatro de evaluaciones. La generación del acta sigue pendiente.
 | GET /api/v1/evaluaciones/{evaluacionId} | 200 con los datos de la evaluación |
 | PATCH /api/v1/evaluaciones/{evaluacionId} | 200 con la nota corregida a 9 |
 | GET /api/v1/evaluaciones sin JWT | 401 con NO_AUTENTICADO |
+| POST /api/v1/actas | 201 con tres evaluaciones, versión y nota final |
+| GET /api/v1/actas/{id}/pdf | 200 con un PDF, solo para el tribunal |
 
 La primera solicitud guarda el identificador si la evaluación de demostración
 ya existe, por ejemplo después de B2. En una base inicial el POST lo obtiene
 de la respuesta de creación. Así se puede repetir la prueba con el mismo volumen.
+
+El script `deploy/db/03-actas.sql` carga dos notas ficticias, 9 y 8,5.
+La nota del docente de demostración se corrige a 9 en la cuarta solicitud.
+Con 9,2 en Titulación II la nota final es 9,05. Cada nueva generación conserva
+el PDF anterior. Para verificar el 409 por notas incompletas, ejecutar la sexta
+solicitud antes del primer registro en una base recién inicializada.

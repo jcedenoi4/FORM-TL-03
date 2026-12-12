@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "5f0c1a7e-6b2d-4c9a-8e31-7a4d2b9c6f10",
     "name": "API de Evaluación y actas de pre-sustentaciones",
-    "description": "Ejecutar las primeras cinco solicitudes en orden con base_url y token del entorno local. La última conserva el ejemplo de actas del taller.",
+    "description": "Ejecutar las siete solicitudes en orden con base_url y token del entorno local. Las dos últimas generan y descargan una versión del acta.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -693,7 +693,30 @@
       ]
     },
     {
-      "name": "6 · Generar acta (ejemplo de contrato pendiente de implementación)",
+      "name": "6 · Generar acta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('actaId');",
+              "pm.test('Acta con tres votos y ponderación 40/60', function () {",
+              "    pm.response.to.have.status(201);",
+              "    const acta = pm.response.json();",
+              "    pm.expect(acta.estado).to.equal('GENERADA');",
+              "    pm.expect(acta.version).to.be.at.least(1);",
+              "    pm.expect(acta.evaluaciones).to.have.lengthOf(3);",
+              "    const promedio = acta.evaluaciones.reduce((suma, e) => suma + e.calificacion, 0) / 3;",
+              "    pm.expect(acta.notaTribunal).to.be.closeTo(promedio, 0.00501);",
+              "    pm.expect(acta.notaFinal).to.be.closeTo(0.4 * promedio + 0.6 * acta.notaTitulacion, 0.00501);",
+              "    pm.expect(acta.documentoUrl).to.include('/api/v1/actas/' + acta.id + '/pdf');",
+              "    pm.collectionVariables.set('actaId', acta.id);",
+              "});"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -1017,6 +1040,29 @@
             }
           ],
           "body": "{\n  \"codigo\": \"ERROR_INTERNO\",\n  \"mensaje\": \"No se pudo completar la operación.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7 · Descargar el PDF del acta",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/actas/{{actaId}}/pdf",
+        "header": [{"key": "Accept", "value": "application/pdf"}]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Descarga de la versión generada', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+              "    pm.expect(pm.response.text().slice(0, 5)).to.equal('%PDF-');",
+              "});"
+            ]
+          }
         }
       ]
     }

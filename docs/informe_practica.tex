@@ -1,11 +1,16 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage[utf8]{inputenc}
 \usepackage[spanish]{babel}
 \usepackage[margin=25mm]{geometry}
 \usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
 \usepackage[backend=biber,style=ieee]{biblatex}
+\DefineBibliographyStrings{spanish}{artno={art\adddot}}
 \addbibresource{referencias.bib}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
@@ -36,8 +41,11 @@ Zambrano Triviño Leonel Leonidas --- Parte A\par
 \input{secciones/b1}
 % B2 (Angello) y B3 (Darwin): documentar objetivo e hipótesis, entorno,
 % protocolo, tablas y gráficos generados, discusión y conclusión.
+\clearpage
 \input{secciones/b2}
+\clearpage
 \input{secciones/b3}
+\clearpage
 \section{Discusión y conclusiones}
 \subsection{Contenerización del servicio (B1)}
 En B1, la imagen multietapa pasó de 374,95 a 97,92 MB en promedio, una
@@ -49,14 +57,24 @@ un solo equipo y las dos imágenes usan entornos de ejecución distintos,
 por lo que esas diferencias no se pueden atribuir únicamente al número de
 etapas del Dockerfile.
 
-% Angello: sintetizar el resultado de B2, con cifras y límites de la prueba.
-% Darwin: sintetizar el resultado de B3 y relacionar balanceo, transparencia
-% de replicación y disponibilidad con las condiciones medidas.
-% Equipo: acordar la decisión de despliegue para el PFC y revisar las
-% amenazas a la validez a partir de los resultados de B1, B2 y B3.
+\subsection{Recuperación, balanceo y disponibilidad}
+En B2, el proceso tardó entre 4,48 y 5,42 s en volver a responder. Con una
+sola réplica ese intervalo afecta al único proceso que atiende consultas.
+Con tres, Nginx puede dirigir las lecturas a las restantes si falla una.
+El tiempo de respuesta y la tolerancia a fallos son criterios distintos
+para escoger una estrategia de balanceo \cite{zhang2025}.
+
+La URL del gateway da transparencia de ubicación y de replicación. El
+cliente conserva la misma dirección al cambiar el contenedor que responde.
+El volumen mantiene los datos al recrear PostgreSQL, aunque una caída de
+esa base afecta a todas las réplicas. La asignación de recursos condiciona
+los tiempos de ejecución y la fiabilidad \cite{li2025}. En B3 las réplicas
+compartían CPU y memoria. El p95 de la ruta de salud pasó de 18,9 a 38,9 ms
+al escalar. Para elegir el número de réplicas del PFC hace falta medir
+la consulta que valida el JWT y lee las evaluaciones.
 
 \section{Aportes y declaración de uso de IA}
-\begin{table}[htbp]
+\begin{table}[ht]
 \centering
 \small
 \caption{Aportes por integrante.}
@@ -64,13 +82,22 @@ etapas del Dockerfile.
 \hline
 Integrante & Aporte & Commits \\
 \hline
-Jilmar Cedeño & Dockerfiles, protocolo y medición de B1. El análisis, las
-tablas y los gráficos del día 3 se incorporan en esta revisión. &
+Jilmar Cedeño & Dockerfiles, mediciones, análisis y gráficos de B1. &
 \href{https://github.com/jcedenoi4/FORM-TL-03/commit/c1c9abdd025054d05dd424da0952ebdfb7656cfc}{\texttt{c1c9abd}},
-\href{https://github.com/jcedenoi4/FORM-TL-03/commit/364c422ab01932c39c0f5a6502e94aa2b498f7ca}{\texttt{364c422}} \\
-Angello Mendoza & B2. Pendiente de detallar por el integrante. & Pendiente \\
-Darwin Sánchez & B3. Pendiente de detallar por el integrante. & Pendiente \\
-Leonel Zambrano & Parte A. Pendiente de detallar por el integrante. & Pendiente \\
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/364c422ab01932c39c0f5a6502e94aa2b498f7ca}{\texttt{364c422}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/6d752c2068ed621dab00c4218baedae89d5a0e83}{\texttt{6d752c2}} \\
+Angello Mendoza & Esquema de PostgreSQL, medición y persistencia de B2. &
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/fc9be15cb4f0c2b379c551e9d2e4b8b17289adf8}{\texttt{fc9be15}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/0ae583be839aa894a7cef9a62792c02c0488afbd}{\texttt{0ae583b}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/2fe46a3416649d4f947eb1a94fa1db2ac44371e5}{\texttt{2fe46a3}} \\
+Darwin Sánchez & Nginx, carga concurrente y análisis preliminar de B3. &
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/df61ee4bbd10f0fcc1b9a4cf51098622a3eb3476}{\texttt{df61ee4}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/d5646d1c2901af9ba5189dfca3ee3b3cfd728a37}{\texttt{d5646d1}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/fbfbe0545e78844b605a45ac7e19741c600266c3}{\texttt{fbfbe05}} \\
+Leonel Zambrano & Evaluaciones, JWT, Postman, actas en PDF e integración del informe. &
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/366ab60d896d7c10be3df1b2812dea87122559d3}{\texttt{366ab60}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commit/982b3109f689f6f6843ba9d28260aaccb6c30598}{\texttt{982b310}},
+\href{https://github.com/jcedenoi4/FORM-TL-03/commits/main/src/evaluacion/src/main/java/ec/edu/uteq/presus/evaluacion/Actas.java}{historial de actas} \\
 \hline
 \end{tabular}
 \end{table}
@@ -80,6 +107,11 @@ script de medición, analizar los datos de B1 y revisar cómo se presentan en
 el informe. Ejecuté las pruebas en mi equipo y comprobé las seis mediciones
 con el CSV original y su suma SHA-256.
 
-% Agregar las declaraciones individuales tras la revisión de sus autores.
+\textbf{Uso de IA en la Parte A de Leonel Zambrano.} Codex ayudó a escribir
+el código de las evaluaciones y actas, preparar y ejecutar pruebas locales,
+actualizar la colección de Postman e integrar el informe con los datos
+registrados por el equipo.
+
+\clearpage
 \printbibliography
 \end{document}

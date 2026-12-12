@@ -1,3 +1,30 @@
-% Angello: objetivo, hipótesis, protocolo, resultados y discusión de B2.
 \section{B2. Recuperación ante fallos}
-Pendiente de ejecución y análisis por el integrante responsable.
+
+El equipo midió cuánto tarda el servicio en volver a responder al terminar
+la JVM y comprobó la persistencia de PostgreSQL. El 11 de diciembre,
+\texttt{MedirB2.java} registró cinco repeticiones con Docker Desktop y Java 21
+en Windows 11. La corrida precede al cambio que conectó la API con la base.
+
+En cada repetición el script detuvo PostgreSQL, consultó la ruta de datos
+y el indicador de salud y volvió a iniciar la base. También terminó la JVM
+con SIGTERM dentro del contenedor y comprobó el cambio de hora de arranque.
+El tiempo de recuperación se midió hasta el primer HTTP 200 de
+\texttt{/actuator/health}. La figura procede de los datos guardados en
+\texttt{data/b2/mediciones.csv}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.88\linewidth,height=.34\textheight,keepaspectratio]{figuras/b2/recuperacion.png}
+\caption{Recuperación del servicio en la primera corrida de B2.}
+\end{figure}
+
+La JVM volvió a atender en 4,83 s de media, con un mínimo de 4,48 s y un
+máximo de 5,42 s. Al final de la corrida se contó una fila antes y después
+de reiniciar PostgreSQL y también después de recrear el contenedor con el
+mismo volumen.
+
+En los cinco cortes de la base, la ruta de evaluaciones devolvió 404 y
+la de salud respondió 200. En esa revisión la ruta de evaluaciones todavía
+no existía. Queda pendiente repetir la medición con un JWT vigente y
+comprobar el error de la consulta JDBC durante el corte. El registro
+disponible tampoco permite fechar una hipótesis previa para B2.

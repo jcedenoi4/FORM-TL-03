@@ -1,0 +1,4 @@
+# Mantener los bytes usados al calcular los SHA256SUMS de cada experimento.
+data/b1/**/*.csv text eol=crlf
+data/b2/*.csv text eol=crlf
+data/b3/*.csv text eol=lf

@@ -1,3 +1,119 @@
-% Leonel: arquitectura, diagrama, correspondencia OpenAPI, despliegue y pruebas.
 \section{Arquitectura e implementación}
-Pendiente de completar la implementación del microservicio y la documentación de la Parte A.
+El módulo de evaluación de la entrega 2 del PFC BCCP atiende las solicitudes
+que recibe de Nginx. Cada réplica valida el JWT y comprueba la asignación
+del docente al tribunal antes de mostrar o modificar una nota.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, font=\small,
+  servicio/.style={draw=black!55, rounded corners=2pt,fill=white,
+  align=center, minimum width=3.2cm, minimum height=1.05cm},
+  ruta/.style={-{Stealth[length=2mm]},thick,draw=black!75},
+  etiqueta/.style={font=\footnotesize,fill=white,inner sep=2pt}]
+  \fill[blue!5,rounded corners] (0,0) rectangle (10.1,2.25);
+  \fill[green!6,rounded corners] (0,-3.3) rectangle (10.1,0);
+  \node[anchor=west,font=\footnotesize\bfseries] at (4.3,1.99) {Red pública};
+  \node[anchor=west,font=\footnotesize\bfseries] at (4.3,-.64) {Red interna};
+  \node[servicio] (proxy) at (2.05,1.05) {Nginx\\\footnotesize gateway};
+  \node[servicio] (api) at (7.45,0) {Evaluación\\\footnotesize 1 o 3 réplicas};
+  \node[servicio] (bd) at (2.18,-1.64) {PostgreSQL\\\footnotesize bd-evaluacion};
+  \node[servicio] (minio) at (7.45,-1.64) {MinIO\\\footnotesize documentos PDF};
+  \node[servicio] (port) at (12.55,1.05) {Portainer\\\footnotesize puerto 9000};
+  \node[servicio] (motor) at (12.55,-1.64) {Docker Engine\\\footnotesize socket local};
+  \node (cliente) at (2.05,3.1) {Postman};
+  \draw[ruta] (cliente) -- node[right,font=\footnotesize]{8080} (proxy);
+  \draw[ruta] (proxy.east) -- node[above,font=\footnotesize]{HTTP 8003} (7.45,1.05) -- (api);
+  \draw[ruta] (api.west) -| node[pos=.28,below,font=\footnotesize]{JDBC 5432} (bd);
+  \draw[ruta] (api) -- node[right,font=\footnotesize]{S3 9000} (minio);
+  \draw[ruta] (port) -- (motor);
+  \node[font=\footnotesize] at (2.18,-2.7) {Volumen datos-evaluacion};
+  \node[font=\footnotesize] at (7.45,-2.7) {Volumen datos-actas};
+  \node[align=center,font=\footnotesize] at (12.55,2.46) {Volumen datos-portainer};
+\end{tikzpicture}
+\caption{Servicios de Compose y puertos predeterminados. El 9000 de MinIO
+es interno. Portainer publica el suyo en el anfitrión.}
+\end{figure}
+
+\subsection{Construcción y arranque}
+El Dockerfile separa la compilación y la ejecución.
+\begingroup\footnotesize
+\begin{verbatim}
+COPY pom.xml ./
+RUN mvn -B -ntp dependency:go-offline
+COPY --from=build --chown=servicio:servicio /app/target/evaluacion.jar ./evaluacion.jar
+USER servicio
+\end{verbatim}
+\endgroup
+La primera línea copia el descriptor de Maven. La segunda descarga las
+dependencias antes de incorporar el código, de modo que una corrección en
+Java pueda reutilizar esa capa. Tras compilar, la tercera línea lleva el
+JAR a la imagen de ejecución y asigna su propiedad al usuario del servicio.
+La cuarta inicia el proceso con esa cuenta sin privilegios de administrador.
+
+\begingroup\footnotesize
+\begin{verbatim}
+depends_on:
+  bd-evaluacion:
+    condition: service_healthy
+  minio:
+    condition: service_healthy
+networks: [interna, publica]
+restart: unless-stopped
+\end{verbatim}
+\endgroup
+En Compose, la primera línea declara dependencias. Las líneas 2 y 3 esperan
+a PostgreSQL y las líneas 4 y 5 a MinIO. La sexta conecta la API con ambas
+redes. La última permite reiniciar el contenedor si el proceso termina
+de forma inesperada.
+
+\clearpage
+\subsection{Contrato y control de acceso}
+El contrato del taller usa OpenAPI 3.0.3. Para contrastar las respuestas
+se revisaron el método, la ruta y los campos requeridos por cada esquema
+de la familia 3.0 \cite{openapi304}. La tabla resume las cinco operaciones.
+Los códigos distinguen una creación, una consulta y un conflicto de estado
+\cite{http9110}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.16\linewidth}p{.36\linewidth}p{.40\linewidth}@{}}
+\hline
+Método & Ruta desde \texttt{/api/v1} & Resultado esperado \\ \hline
+GET & \texttt{/evaluaciones} & 200 con una página de evaluaciones visibles. \\
+POST & \texttt{/evaluaciones} & 201 y cabecera \texttt{Location}. Si ya existe la nota del docente, 409. \\
+GET & \texttt{/evaluaciones/\{evaluacionId\}} & 200 con la nota vigente o 404 si está fuera del tribunal. \\
+PATCH & \texttt{/evaluaciones/\{evaluacionId\}} & 200 con la corrección. Un cuerpo vacío devuelve 400. \\
+POST & \texttt{/actas} & 201 con la versión y el enlace al PDF. Si faltan notas, 409. \\ \hline
+\end{tabular}
+\end{center}
+
+El servicio obtiene el UUID del docente del campo \texttt{sub} del JWT.
+Si la firma o la vigencia fallan, responde 401. Un miembro del tribunal
+puede consultar las tres notas, pero solo corrige la suya. Una restricción
+única en PostgreSQL impide dos registros del mismo docente para una
+solicitud. Un disparador deja constancia de cada cambio efectivo.
+
+\subsection{Cálculo y conservación del acta}
+El servicio bloquea la fila del expediente mientras asigna la versión.
+Así, dos réplicas que reciben peticiones simultáneas para ese expediente
+calculan la versión por turnos. Cada versión guarda en PostgreSQL una copia
+de las notas y conserva su propio PDF en MinIO. La descarga vuelve a
+comprobar el permiso del docente.
+
+Con los datos de prueba, las notas 8,75, 9 y 8,50 dan un promedio de 8,75.
+La nota de Titulación II es 9,20. El resultado esperado es
+\[
+  0{,}40 \times 8{,}75 + 0{,}60 \times 9{,}20 = 9{,}02.
+\]
+Al cambiar la primera nota a 9, el resultado pasa a 9,05. Se redondea
+al final para evitar que el promedio mostrado altere el cálculo.
+
+\subsection{Alcance de las pruebas}
+Se ejecutaron ocho pruebas con MockMvc y H2. Las de actas usan un almacén
+en memoria y comprueban el contenido del PDF, la conservación de versiones,
+el rechazo de solicitudes incompletas y la recuperación tras un fallo de
+escritura. Por separado, PostgreSQL 18.6 permitió comprobar la carga repetida
+del esquema y la numeración de versiones. La verificación pendiente en Docker
+consiste en ejecutar la colección de Postman a través de Nginx, descargar el
+PDF guardado en MinIO y revisar los contenedores desde Portainer.
+\clearpage
