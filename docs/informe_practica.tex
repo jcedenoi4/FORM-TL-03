@@ -113,6 +113,20 @@ el código de las evaluaciones y actas, preparar y ejecutar pruebas locales,
 actualizar la colección de Postman e integrar el informe con los datos
 registrados por el equipo.
 
+\textbf{Declaración de Angello Mendoza (B2).} Usé el asistente DeepSeek Harness
+(modelo DeepSeek Flash) en tres tareas: ordenar el plan del experimento,
+escribir la primera versión de los programas \texttt{MedirB2.java} y
+\texttt{AnalizarB2.java}, y preparar un borrador de esta sección. Los fallos que
+aparecieron al ejecutarlos —los decimales con coma, la consulta a PostgreSQL y
+la señal que no reiniciaba el contenedor— se corrigieron en esas mismas sesiones
+y se comprobaron repitiendo la medición. El experimento se ejecutó en mi equipo:
+de ahí salen las cinco repeticiones, la captura de pantalla, los CSV y su
+\texttt{SHA256SUMS}. Cada cifra del texto se contrastó con
+\texttt{data/b2/mediciones.csv} y los tres DOI se verificaron en Crossref antes
+de citarlos. Las decisiones de medir con SIGTERM, separar el control sin token y
+leer los 2,05~s como el plazo del \textit{pool} son mías, y puedo explicarlas en
+la demostración.
+
 \clearpage
 \printbibliography
 \end{document}
