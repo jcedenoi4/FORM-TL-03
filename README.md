@@ -97,4 +97,8 @@ evaluaciones y la generación y descarga de actas en PDF.
 
 ## Video de respaldo
 
-Pendiente de grabación e incorporación del enlace por el equipo.
+[GA-PE-U2 — SUM · Demostración y experimentos · PFC BCCP (Grupo CMSZ)](https://youtu.be/-8_Mf1vDeQc)
+
+Video no listado. Muestra la demostración del sistema contenerizado —clon del
+repositorio, `.env`, `docker compose up` y las pruebas en Postman— y los tres
+experimentos de la práctica. Participan los cuatro integrantes con rostro y voz.
