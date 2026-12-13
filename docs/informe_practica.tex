@@ -30,7 +30,7 @@ Mendoza Bermello Angello Agustin --- B2\par
 Sanchez Vera Darwin Joel --- B3\par
 Zambrano Triviño Leonel Leonidas --- Parte A\par
 \vfill
-12 de diciembre de 2026\par
+13 de diciembre de 2026\par
 \url{https://github.com/jcedenoi4/FORM-TL-03}\par
 \end{titlepage}
 
@@ -58,11 +58,12 @@ por lo que esas diferencias no se pueden atribuir únicamente al número de
 etapas del Dockerfile.
 
 \subsection{Recuperación, balanceo y disponibilidad}
-En B2, el proceso tardó entre 4,48 y 5,42 s en volver a responder. Con una
-sola réplica ese intervalo afecta al único proceso que atiende consultas.
-Con tres, Nginx puede dirigir las lecturas a las restantes si falla una.
-El tiempo de respuesta y la tolerancia a fallos son criterios distintos
-para escoger una estrategia de balanceo \cite{zhang2025}.
+En B2, el contenedor se reinició en menos de un segundo, pero la primera
+respuesta 200 tardó entre 6,03 y 9,05 s porque el arranque de la JVM
+domina la recuperación. Con una sola réplica ese intervalo afecta al único
+proceso que atiende consultas. Con tres, Nginx puede dirigir las lecturas a
+las restantes si falla una. El tiempo de respuesta y la tolerancia a fallos
+son criterios distintos para escoger una estrategia de balanceo \cite{zhang2025}.
 
 La URL del gateway da transparencia de ubicación y de replicación. El
 cliente conserva la misma dirección al cambiar el contenedor que responde.

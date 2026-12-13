@@ -79,9 +79,26 @@ El 12 de diciembre de 2026, Compose mostró cinco contenedores en ejecución.
 PostgreSQL 16.6, MinIO, la API y Nginx figuraban como \texttt{healthy}.
 Portainer figuraba como \texttt{Up} en el puerto 9000 del equipo.
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../evidencias/capturas/parte-a/01-docker.png}
+\caption{Panel de contenedores de Docker Desktop el 12 de diciembre de 2026: los cinco
+servicios en ejecución y el indicador verde de estado saludable en la base, la API y el
+gateway.}
+\label{fig:pa-docker}
+\end{figure}
+
 Postman envió las siete solicitudes a \url{http://localhost:8080} a través
 de Nginx. En una iteración se aprobaron las siete pruebas, sin fallos ni
 errores. La ejecución duró 5,994~s y el tiempo medio de respuesta fue 555~ms.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../evidencias/capturas/parte-a/02-postman.png}
+\caption{Ejecución de la colección en Postman: siete pruebas aprobadas y el resumen de tiempos
+de la corrida.}
+\label{fig:pa-postman}
+\end{figure}
 \begin{center}
 \small
 \begin{tabular}{@{}llrrl@{}}

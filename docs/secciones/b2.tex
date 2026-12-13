@@ -1,30 +1,98 @@
 \section{B2. Recuperación ante fallos}
 
-El equipo midió cuánto tarda el servicio en volver a responder al terminar
-la JVM y comprobó la persistencia de PostgreSQL. El 11 de diciembre,
-\texttt{MedirB2.java} registró cinco repeticiones con Docker Desktop y Java 21
-en Windows 11. La corrida precede al cambio que conectó la API con la base.
+\subsection{Objetivo y expectativas}
+El objetivo es medir qué responde el servicio cuando cae su base de datos, cuánto tarda en
+volver a atender cuando se termina su proceso y si los datos sobreviven al reinicio del
+contenedor. La corrida preliminar del 11 de diciembre dejó tres expectativas: la ruta de
+evaluaciones respondería 404 porque todavía no existía, el indicador de salud no detectaría
+la caída de la base y el reinicio tardaría unos cinco segundos. La corrida definitiva del
+13 de diciembre se hizo con la Parte A integrada y con PostgreSQL conectado, y permitió
+contrastarlas.
 
-En cada repetición el script detuvo PostgreSQL, consultó la ruta de datos
-y el indicador de salud y volvió a iniciar la base. También terminó la JVM
-con SIGTERM dentro del contenedor y comprobó el cambio de hora de arranque.
-El tiempo de recuperación se midió hasta el primer HTTP 200 de
-\texttt{/actuator/health}. La figura procede de los datos guardados en
-\texttt{data/b2/mediciones.csv}.
+\subsection{Protocolo}
+La medición se ejecutó el 13 de diciembre de 2026 con Docker Desktop, Java 21 y Windows 11.
+\texttt{experimentos/b2/MedirB2.java} realiza cinco repeticiones y, en cada una: pide la ruta
+protegida sin token como control de acceso, detiene la base, consulta
+\texttt{/api/v1/evaluaciones} con un JWT HS256 firmado con el mismo secreto del servicio,
+consulta \texttt{/actuator/health}, vuelve a levantar la base y espera la primera respuesta
+200; después termina la JVM con SIGTERM dentro del contenedor y espera el reinicio por la
+política \texttt{unless-stopped}. Al final inserta una fila y reinicia y recrea el contenedor
+de la base para comprobar la persistencia del volumen.
+\texttt{analysis/b2/AnalizarB2.java} genera las tablas y la figura a partir de los datos
+crudos de \texttt{data/b2/mediciones.csv}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{B2: cinco repeticiones por escenario, con la Parte A conectada a PostgreSQL.}
+\label{tab:b2}
+\begin{tabular}{@{}lrr@{}}
+\hline
+Escenario & Código HTTP & Tiempo (s) \\
+\hline
+Sin token & 401 (5 de 5) & --- \\
+API con la base detenida & 500 (5 de 5) & 2,05 (2,05--2,07) \\
+Salud con la base detenida & 503 (5 de 5) & --- \\
+API al volver la base & 200 (5 de 5) & 0,41 (0,07--1,69) \\
+Servicio terminado y reiniciado & 200 (5 de 5) & 7,62 (6,03--9,05) \\
+Persistencia tras reiniciar la base & 200 (1 de 1) & --- \\
+Persistencia tras recrear el contenedor & 200 (1 de 1) & --- \\
+\hline
+\end{tabular}
+\end{table}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.88\linewidth,height=.34\textheight,keepaspectratio]{figuras/b2/recuperacion.png}
-\caption{Recuperación del servicio en la primera corrida de B2.}
+\includegraphics[width=.88\linewidth,height=.30\textheight,keepaspectratio]{figuras/b2/recuperacion.png}
+\caption{Tiempos medios de B2 en la corrida definitiva.}
+\label{fig:b2}
 \end{figure}
 
-La JVM volvió a atender en 4,83 s de media, con un mínimo de 4,48 s y un
-máximo de 5,42 s. Al final de la corrida se contó una fila antes y después
-de reiniciar PostgreSQL y también después de recrear el contenedor con el
-mismo volumen.
+\subsection{Resultados}
+La API rechazó las cinco solicitudes sin token con 401 y el código de error del contrato
+(\texttt{NO\_AUTENTICADO}). Con la base detenida respondió 500 con \texttt{ERROR\_INTERNO} en
+2,05 s, y el indicador de salud pasó a 503 con estado \texttt{DOWN}. El contenedor del
+servicio volvió a estar en marcha en 0,67--0,76 s tras el SIGTERM, pero la primera respuesta
+200 tardó 6,03--9,05 s (media 7,62 s). Al volver la base no hizo falta reiniciar el servicio:
+la primera consulta con token respondió 200 en 0,07--1,69 s. La fila insertada se conservó
+tanto al reiniciar como al recrear el contenedor de PostgreSQL, con el mismo volumen. La
+Figura~\ref{fig:b2-captura} reproduce una de esas ejecuciones.
 
-En los cinco cortes de la base, la ruta de evaluaciones devolvió 404 y
-la de salud respondió 200. En esa revisión la ruta de evaluaciones todavía
-no existía. Queda pendiente repetir la medición con un JWT vigente y
-comprobar el error de la consulta JDBC durante el corte. El registro
-disponible tampoco permite fechar una hipótesis previa para B2.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../evidencias/capturas/b2/b2-01-ejecucion-completa.png}
+\caption{Ejecución real de una repetición de B2 el 13 de diciembre de 2026: identidad del
+equipo, los cinco servicios en estado saludable, el 401 sin token, el 500 con la base detenida,
+el 503 del indicador de salud y el CSV generado. La captura completa está en
+\texttt{evidencias/capturas/b2/}.}
+\label{fig:b2-captura}
+\end{figure}
+
+\subsection{Discusión}
+Las expectativas de la corrida preliminar no se sostuvieron. El 404 desapareció porque la
+Parte A implementó la ruta; el error con la base detenida es 500 y no la ausencia de ruta; y
+el indicador de salud sí detecta la caída, porque al existir una fuente de datos el
+\textit{healthcheck} consulta la base y pasa a \texttt{DOWN}. Ese cambio es el hallazgo
+principal: el indicador no depende de que el servicio tenga base, sino de que la tenga
+conectada.
+
+Los 2,05 s del error no miden la base sino el plazo del \textit{pool}: la aplicación espera
+el valor configurado de \texttt{connection-timeout} (2000 ms) antes de responder. Sin ese plazo, la
+petición quedaría colgada hasta el tiempo de espera del cliente. Para el PFC conviene reducirlo
+a un segundo y devolver un 503 con el esquema de error, en lugar de un 500 genérico, porque el
+fallo es de disponibilidad y no de la lógica.
+
+Los 7,62 s del reinicio se reparten en dos partes: la política de Docker levanta el contenedor
+en menos de un segundo y el resto es el arranque de la JVM, que ahora abre el \textit{pool} de
+conexiones y el cliente del almacén de actas. Con una sola réplica, ese intervalo deja al
+servicio sin atender; con tres, el balanceador puede usar las restantes \cite{zhang2025}. La
+recuperación al volver la base fue inmediata porque el \textit{pool} descarta las conexiones
+rotas y abre otras nuevas, sin reiniciar el proceso.
+
+\subsection{Amenazas a la validez}
+Las cinco repeticiones se ejecutaron en un solo equipo, con el cliente, el servidor y la base
+compartiendo CPU y disco \cite{li2025}. La primera repetición de cada escenario paga el arranque en frío: el
+máximo de 1,69 s en la recuperación corresponde a la primera. El tiempo de 2,05 s es un valor
+configurado del \textit{pool}, no una medición de la latencia de PostgreSQL. La prueba sin
+token es un control de acceso, no un escenario de fallo, y por eso no tiene tiempo asociado en
+la tabla.
