@@ -86,6 +86,15 @@ pdflatex informe_practica.tex
 pdflatex informe_practica.tex
 ```
 
+## Evidencias de ejecución
+
+El 12 de diciembre de 2026 se realizaron siete pruebas en Postman,
+todas aprobadas, incluyendo la autenticación JWT, el registro de
+evaluaciones y la generación y descarga de actas en PDF.
+
+- [Capturas de ejecución](evidencias/capturas/parte-a)
+- [Informe de la práctica](docs/informe_practica.pdf)
+
 ## Video de respaldo
 
 Pendiente de grabación e incorporación del enlace por el equipo.

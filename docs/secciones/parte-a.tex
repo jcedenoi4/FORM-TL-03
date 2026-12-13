@@ -68,30 +68,41 @@ de forma inesperada.
 
 \clearpage
 \subsection{Contrato y control de acceso}
-El contrato del taller usa OpenAPI 3.0.3. Para contrastar las respuestas
-se revisaron el método, la ruta y los campos requeridos por cada esquema
-de la familia 3.0 \cite{openapi304}. La tabla resume las cinco operaciones.
-Los códigos distinguen una creación, una consulta y un conflicto de estado
-\cite{http9110}.
+El contrato OpenAPI 3.0.3 del taller define cuatro operaciones sobre
+evaluaciones y una para generar actas \cite{openapi304}. Postman probó
+las cinco, repitió el listado sin credenciales y siguió el enlace
+\texttt{documentoUrl} para descargar el PDF. Los códigos HTTP distinguen
+la creación de recursos, la consulta y el rechazo del acceso \cite{http9110}.
 
+\subsection{Resultados de la ejecución en Docker}
+El 12 de diciembre de 2026, Compose mostró cinco contenedores en ejecución.
+PostgreSQL 16.6, MinIO, la API y Nginx figuraban como \texttt{healthy}.
+Portainer figuraba como \texttt{Up} en el puerto 9000 del equipo.
+
+Postman envió las siete solicitudes a \url{http://localhost:8080} a través
+de Nginx. En una iteración se aprobaron las siete pruebas, sin fallos ni
+errores. La ejecución duró 5,994~s y el tiempo medio de respuesta fue 555~ms.
 \begin{center}
 \small
-\begin{tabular}{@{}p{.16\linewidth}p{.36\linewidth}p{.40\linewidth}@{}}
+\begin{tabular}{@{}llrrl@{}}
 \hline
-Método & Ruta desde \texttt{/api/v1} & Resultado esperado \\ \hline
-GET & \texttt{/evaluaciones} & 200 con una página de evaluaciones visibles. \\
-POST & \texttt{/evaluaciones} & 201 y cabecera \texttt{Location}. Si ya existe la nota del docente, 409. \\
-GET & \texttt{/evaluaciones/\{evaluacionId\}} & 200 con la nota vigente o 404 si está fuera del tribunal. \\
-PATCH & \texttt{/evaluaciones/\{evaluacionId\}} & 200 con la corrección. Un cuerpo vacío devuelve 400. \\
-POST & \texttt{/actas} & 201 con la versión y el enlace al PDF. Si faltan notas, 409. \\ \hline
+Método & Ruta desde \texttt{/api/v1} & HTTP & ms & Comprobación \\ \hline
+GET & \texttt{/evaluaciones} & 200 & 74 & Listado paginado \\
+POST & \texttt{/evaluaciones} & 201 & 137 & Registro de la nota \\
+GET & \texttt{/evaluaciones/\{id\}} & 200 & 68 & Consulta por docente \\
+PATCH & \texttt{/evaluaciones/\{id\}} & 200 & 61 & Corrección de la nota \\
+GET & \texttt{/evaluaciones} & 401 & 25 & Rechazo sin JWT \\
+POST & \texttt{/actas} & 201 & 3356 & Versión y ponderación \\
+GET & \texttt{/actas/\{id\}/pdf} & 200 & 162 & Descarga del PDF \\ \hline
 \end{tabular}
 \end{center}
 
-El servicio obtiene el UUID del docente del campo \texttt{sub} del JWT.
-Si la firma o la vigencia fallan, responde 401. Un miembro del tribunal
-puede consultar las tres notas, pero solo corrige la suya. Una restricción
-única en PostgreSQL impide dos registros del mismo docente para una
-solicitud. Un disparador deja constancia de cada cambio efectivo.
+El 401 de la quinta solicitud confirma que el listado exige credenciales.
+La API valida la firma y la vigencia del JWT y obtiene del campo
+\texttt{sub} el identificador del docente. Un miembro del tribunal puede
+consultar las tres notas, pero solo corrige la suya. PostgreSQL registra los
+cambios y evita duplicados. Si el docente repite el registro para el mismo
+expediente, la API devuelve 409.
 
 \subsection{Cálculo y conservación del acta}
 El servicio bloquea la fila del expediente mientras asigna la versión.
@@ -108,12 +119,13 @@ La nota de Titulación II es 9,20. El resultado esperado es
 Al cambiar la primera nota a 9, el resultado pasa a 9,05. Se redondea
 al final para evitar que el promedio mostrado altere el cálculo.
 
-\subsection{Alcance de las pruebas}
-Se ejecutaron ocho pruebas con MockMvc y H2. Las de actas usan un almacén
-en memoria y comprueban el contenido del PDF, la conservación de versiones,
-el rechazo de solicitudes incompletas y la recuperación tras un fallo de
-escritura. Por separado, PostgreSQL 18.6 permitió comprobar la carga repetida
-del esquema y la numeración de versiones. La verificación pendiente en Docker
-consiste en ejecutar la colección de Postman a través de Nginx, descargar el
-PDF guardado en MinIO y revisar los contenedores desde Portainer.
+La generación del acta fue la operación más lenta de esta ejecución
+(3356~ms). Al descargarla, Postman verificó el tipo \texttt{application/pdf}
+y la firma \texttt{\%PDF-}. Una sola iteración permite comprobar el flujo
+funcional, pero no estimar el rendimiento bajo carga.
+
+Por separado se ejecutaron ocho pruebas con MockMvc y H2. Con un almacén
+en memoria se probaron las versiones, el rechazo de expedientes incompletos
+y la recuperación tras un fallo de escritura. En PostgreSQL 18.6 se comprobó
+la carga repetida del esquema y la numeración de versiones.
 \clearpage
