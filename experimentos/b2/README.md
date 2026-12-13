@@ -1,65 +1,65 @@
 # B2 — Recuperación ante fallos
 
-Mide tres cosas sobre el sistema en marcha:
+Mide qué responde el servicio cuando cae su base, cuánto tarda en volver tras terminarse su
+proceso y si los datos sobreviven al reinicio del contenedor.
 
 | Escenario | Qué hace | Qué registra |
 |---|---|---|
-| E1 | `docker compose stop bd-evaluacion` | código y cuerpo de la API, código de `/actuator/health`, salud de los dos contenedores, tiempo hasta que la base vuelve a `healthy` y hasta la primera respuesta 200 |
-| E2 | termina la JVM desde dentro (`docker exec … kill -15 1`) | tiempo hasta que la política de reinicio levanta el contenedor y hasta la primera respuesta 200, con `RestartCount` antes y después |
-| E3 | inserta una fila y reinicia y recrea el contenedor de la base | si el dato sobrevive (persistencia del volumen `datos-evaluacion`) |
+| Control | pide la ruta protegida sin token | código de rechazo (401) |
+| E1 | detiene `bd-evaluacion` y consulta con un JWT válido | código y cuerpo de `/api/v1/evaluaciones`, código de `/actuator/health`, tiempo hasta el error y hasta la primera respuesta 200 al volver la base |
+| E2 | termina la JVM desde dentro (`docker exec … kill -15 1`) | tiempo hasta que la política de reinicio levanta el contenedor y hasta la primera respuesta 200 |
+| E3 | inserta una fila, reinicia y recrea el contenedor de la base | si el dato sobrevive (volumen `datos-evaluacion`) |
 
-Está escrito en **Java 21**, el mismo lenguaje del servicio. No usa Maven ni dependencias: son
-programas de un solo archivo que el JDK compila en memoria al ejecutarlos.
+Escrito en **Java 21**, el mismo lenguaje del servicio. Sin Maven ni dependencias: son
+programas de un solo archivo que el JDK compila en memoria. El token HS256 se firma dentro del
+programa con el `JWT_SECRET` del `.env`; no hay credenciales escritas en el código.
 
 ```powershell
 chcp 65001
 copy .env.example .env
 docker compose up -d --wait
-$env:B2_TOKEN = python docs/api/token_demo.py
 java experimentos/b2/MedirB2.java --repeticiones 5
 java analysis/b2/AnalizarB2.java
 ```
 
-Salida: `data/b2/mediciones.csv` (una fila por escenario y repetición), `data/b2/resumen.csv` y
-`docs/figuras/b2/recuperacion.png`.
+Salidas: `data/b2/mediciones.csv` (una fila por escenario y repetición), `resumen.csv`
+(tiempos), `resumen_codigos.csv` (códigos por escenario) y `docs/figuras/b2/recuperacion.png`.
 
-Argumentos: `--repeticiones`, `--url` y `--salida` en el medidor; `--entrada`, `--salida` y
-`--figura` en el análisis. `chcp 65001` solo mejora los acentos en la consola; los archivos siempre
-se escriben en UTF-8.
+Argumentos: `--repeticiones`, `--url`, `--salida`, `--ruta` y `--docente` en el medidor;
+`--entrada`, `--salida` y `--figura` en el análisis. Si se pasa `--token`, se usa ese en lugar
+de firmarlo.
 
-La decisión de Java: el experimento acompaña al servicio (Spring Boot 21) y su autor mantiene un
-solo lenguaje en su aporte. El experimento B3 está en Python porque su autor lo eligió así; cada
-experimento documenta su herramienta y no se mezclan dentro de uno.
+## Corrida definitiva (13 de diciembre de 2026)
 
-## Primera corrida (11 de diciembre de 2026, 16:31–16:33)
+Cinco repeticiones con la Parte A integrada y PostgreSQL conectado, en Windows 11 con Docker
+Desktop y Java 21.
 
-Cinco repeticiones con el sistema recién construido, en un equipo con Windows 11, Docker Desktop
-y el servicio en Java 21.
+| Escenario | Código | Tiempo |
+|---|---|---|
+| Sin token | 401 (5 de 5) | — |
+| API con la base detenida | 500 (5 de 5) | 2,05 s (2,05–2,07) |
+| Salud con la base detenida | 503 (5 de 5) | — |
+| API al volver la base | 200 (5 de 5) | 0,41 s (0,07–1,69) |
+| Servicio terminado y reiniciado | 200 (5 de 5) | 7,62 s (6,03–9,05) |
+| Persistencia tras reiniciar la base | 200 (1 de 1) | — |
+| Persistencia tras recrear el contenedor | 200 (1 de 1) | — |
 
-| Escenario | Resultado |
-|---|---|
-| E1 · API con la base caída | **404** en `/api/v1/evaluaciones` (la ruta aún no existe) y `/actuator/health` en **200 / `UP`** |
-| E1 · vuelve la base | primera respuesta 200 en **0,01 s** sin reiniciar el servicio |
-| E2 · servicio terminado | contenedor reiniciado en **0,64–0,73 s**; primera respuesta 200 a los **4,48–5,42 s** (media **4,83 s**) |
-| E3 · persistencia | la fila sobrevive al reinicio y a recrear el contenedor (1 → 1) |
+El contenedor vuelve a estar en marcha en 0,67–0,76 s; el resto del tiempo es el arranque de la
+JVM. Los 2,05 s del error los impone el plazo del *pool* (`connection-timeout` de 2000 ms), no
+la base. El primer intento tras la caída de la base tarda 1,69 s y el resto 0,07–0,12 s: es el
+coste de descartar las conexiones rotas del *pool*.
 
-Interpretación: el *liveness* no detecta la caída de la base porque el servicio todavía no la usa
-(ver «Estado»). El reinicio de la política es casi inmediato (0,7 s), pero la JVM tarda unos 4 s en
-volver a atender: la recuperación real la domina el arranque de la aplicación, no Docker.
+La captura `evidencias/capturas/b2/b2-01-ejecucion-completa.png` es una corrida de
+**demostración** de una sola repetición (13/12, 14:07), hecha para dejar evidencia con identidad
+del equipo. Sus tiempos (2,065 s y 7,758 s) difieren en milésimas de la serie de cinco
+repeticiones de la tabla, que es la que se analiza en el informe.
 
 ## Estado
 
-El 11/12/2026 el servicio solo expone `/actuator/health`: la Parte A todavía no implementa
-`/api/v1/evaluaciones`. Por eso:
-
-- **E1 mide la salud, no el error de negocio.** Como el servicio aún no usa PostgreSQL
-  (`pom.xml` solo declara `web` y `actuator`), al detener la base el *liveness* sigue en `UP`
-  y la API de datos responde 404, no 5xx. Es un hallazgo real: **el healthcheck no detecta la
-  caída de la base**. El 5xx del contrato se medirá cuando la Parte A conecte la base.
-- **E2 y E3 sí son definitivos**: no dependen de los endpoints. Miden la política de reinicio
-  y la persistencia del volumen.
-
-Cuando la Parte A esté integrada, se repite E1 y se reemplazan las filas de E1.
+**Definitiva.** La corrida preliminar del 11 de diciembre se hizo con un servicio sin base de
+datos conectada: la API respondía 404 y el *healthcheck* seguía en `UP`. Esa corrida queda como
+antecedente de las expectativas que la corrida definitiva refutó; los datos que cuentan son los
+del 13 de diciembre.
 
 ## Trampas que el programa evita
 
@@ -69,9 +69,8 @@ Cuando la Parte A esté integrada, se repite E1 y se reemplazan las filas de E1.
   - `docker kill -9 1` dentro del contenedor: el **PID 1 de un *namespace* ignora SIGKILL**.
   - **Sí funciona** `docker exec <id> kill -15 1`: la JVM atiende SIGTERM, el contenedor sale y la
     política lo levanta. Por eso E2 usa SIGTERM.
-- El contenedor se reinicia en menos de un segundo, así que el estado `exited` casi no se observa:
-  la evidencia del reinicio es que **`StartedAt` cambie**, no que el estado pase por `exited`.
-- `docker compose down -v` borra el volumen: nunca se usa aquí, porque E3 depende de que el
-  volumen sobreviva.
-- Los decimales se escriben con `Locale.ROOT`: en un equipo configurado en español,
-  `String.format("%.2f", …)` produce `3,26` y rompería el CSV.
+- El reinicio es tan rápido que el estado `exited` casi no se observa: la evidencia es que
+  **`StartedAt` cambie**, no que el estado pase por `exited`.
+- `docker compose down -v` borra el volumen: nunca se usa aquí, porque E3 depende de que sobreviva.
+- Los decimales se escriben con `Locale.ROOT`: en un equipo en español `String.format("%.2f", …)`
+  produce `3,26` y rompería el CSV.

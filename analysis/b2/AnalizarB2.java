@@ -18,6 +18,7 @@ import javax.imageio.ImageIO;
 public class AnalizarB2 {
 
     static final Map<String, String> ETIQUETAS = Map.of(
+            "E1-sin-token", "E1 sin token",
             "E1-api-con-base-caida", "E1 API con base caída",
             "E1-salud-con-base-caida", "E1 salud con base caída",
             "E1-base-recuperada", "E1 base recuperada",
@@ -107,6 +108,9 @@ public class AnalizarB2 {
         }
 
         escribirResumen(Path.of(salida), resumen);
+        Path rutaCodigos = Path.of(salida).resolveSibling("resumen_codigos.csv");
+        escribirCodigos(rutaCodigos, new ArrayList<>(codigos.keySet()), codigos);
+        System.out.println("Resumen de códigos en " + rutaCodigos.toAbsolutePath());
         System.out.printf(Locale.ROOT, "%-34s %-2s %7s %7s %7s  %s%n", "Escenario", "n", "media", "min", "max", "códigos");
         for (Resumen fila : resumen) {
             System.out.printf(Locale.ROOT, "%-34s %-2d %7.2f %7.2f %7.2f  %s%n", fila.descripcion(), fila.n(),
@@ -170,6 +174,36 @@ public class AnalizarB2 {
         }
         campos.add(actual.toString());
         return campos.toArray(String[]::new);
+    }
+
+    static void escribirCodigos(Path ruta, List<String> orden, Map<String, List<String>> codigos)
+            throws IOException {
+        if (ruta.getParent() != null) {
+            Files.createDirectories(ruta.getParent());
+        }
+        StringBuilder texto = new StringBuilder("escenario,descripcion,n,codigos,exitosos,no_exitosos")
+                .append(System.lineSeparator());
+        for (String escenario : orden) {
+            List<String> lista = codigos.get(escenario);
+            int exitosos = 0;
+            for (String codigo : lista) {
+                try {
+                    int valor = Integer.parseInt(codigo);
+                    if (valor >= 200 && valor < 300) {
+                        exitosos++;
+                    }
+                } catch (NumberFormatException ignorado) {
+                    // Un código no numérico cuenta como fallo, no se ignora.
+                }
+            }
+            texto.append(escenario).append(',')
+                    .append('"').append(ETIQUETAS.getOrDefault(escenario, escenario)).append('"').append(',')
+                    .append(lista.size()).append(',')
+                    .append('"').append(String.join("/", lista.stream().distinct().toList())).append('"').append(',')
+                    .append(exitosos).append(',')
+                    .append(lista.size() - exitosos).append(System.lineSeparator());
+        }
+        Files.writeString(ruta, texto.toString(), StandardCharsets.UTF_8);
     }
 
     static void escribirResumen(Path ruta, List<Resumen> resumen) throws IOException {

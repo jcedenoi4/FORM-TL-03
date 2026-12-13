@@ -10,12 +10,15 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 public class MedirB2 {
 
@@ -31,18 +34,25 @@ public class MedirB2 {
             .build();
 
     static Path raiz;
+    static String tokenB2 = "";
     static final List<Map<String, String>> FILAS = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
         int repeticiones = 5;
         String url = "http://localhost:8080";
         String salida = "data/b2/mediciones.csv";
+        String ruta = "/api/v1/evaluaciones?pagina=1&tamano=20";
+        String docente = "b225776d-02a5-425e-abbf-8309281ba809";
+        String tokenArg = "";
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--repeticiones" -> repeticiones = Integer.parseInt(args[++i]);
                 case "--url" -> url = args[++i];
                 case "--salida" -> salida = args[++i];
+                case "--ruta" -> ruta = args[++i];
+                case "--docente" -> docente = args[++i];
+                case "--token" -> tokenArg = args[++i];
                 default -> {
                     System.out.println("Argumento desconocido: " + args[i]);
                     return;
@@ -57,31 +67,74 @@ public class MedirB2 {
         }
 
         String urlSalud = url + "/actuator/health";
-        String urlApi = url + "/api/v1/evaluaciones?pagina=1&tamano=20";
+        String urlDatos = url + ruta;
 
-        if (pedir(urlSalud).codigo() != 200) {
-            System.out.println("El gateway no responde en " + urlSalud
-                    + ". Ejecuta docker compose up -d --wait.");
+        tokenB2 = tokenArg.isBlank() ? tokenDesdeEnv(docente) : tokenArg;
+        if (tokenB2.isBlank()) {
+            System.out.println("No se pudo firmar el token: revisa JWT_SECRET en .env (mínimo 32 bytes).");
             return;
         }
+        System.out.println("Token HS256 listo para el docente " + docente);
 
-        if (pedir(urlApi).codigo() != 200) {
-            System.out.println("Comprueba B2_TOKEN y el acceso a la API antes de medir.");
+        if (pedir(urlSalud).codigo() == -1) {
+            System.out.println("El gateway no responde en " + urlSalud + ". Ejecuta docker compose up -d --wait.");
             return;
         }
 
         for (int repeticion = 1; repeticion <= repeticiones; repeticion++) {
             System.out.println("Repetición " + repeticion + "/" + repeticiones);
-            double[] tiempos = medirE1(repeticion, urlSalud, urlApi);
-            System.out.printf(Locale.ROOT, "  E1: base healthy en %.2fs · API 200 en %.2fs%n", tiempos[0], tiempos[1]);
+            double[] tiempos = medirE1(repeticion, urlSalud, urlDatos);
+            System.out.printf(Locale.ROOT, "  E1: base healthy en %.2fs · API 200 en %.2fs%n",
+                    tiempos[0], tiempos[1]);
             medirE2(repeticion, urlSalud);
         }
 
         medirPersistencia(repeticiones + 1);
-        System.out.println("  E3: persistencia comprobada");
         escribir(salida);
     }
 
+    // --- token HS256 sin dependencias ---------------------------------------
+    static String variableEnv(String nombre) {
+        try {
+            for (String linea : Files.readAllLines(raiz.resolve(".env"), StandardCharsets.UTF_8)) {
+                if (linea.startsWith(nombre + "=")) {
+                    return linea.substring(nombre.length() + 1).trim();
+                }
+            }
+        } catch (IOException error) {
+            // Sin .env no hay secreto ni usuario; se informa al llamar.
+        }
+        return "";
+    }
+
+    static String base64Url(byte[] datos) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(datos);
+    }
+
+    static byte[] hmac(String secreto, String texto) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secreto.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return mac.doFinal(texto.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String tokenDesdeEnv(String docente) {
+        String secreto = variableEnv("JWT_SECRET");
+        if (secreto.length() < 32) {
+            return "";
+        }
+        try {
+            String cabecera = base64Url("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
+            long expira = System.currentTimeMillis() / 1000 + 3600;
+            String cuerpo = base64Url(("{\"sub\":\"" + docente + "\",\"exp\":" + expira + "}")
+                    .getBytes(StandardCharsets.UTF_8));
+            String firma = base64Url(hmac(secreto, cabecera + "." + cuerpo));
+            return cabecera + "." + cuerpo + "." + firma;
+        } catch (Exception error) {
+            return "";
+        }
+    }
+
+    // --- docker -------------------------------------------------------------
     static Salida ejecutar(String... comando) {
         try {
             ProcessBuilder constructor = new ProcessBuilder(comando)
@@ -139,21 +192,25 @@ public class MedirB2 {
         return contenedor.isEmpty() ? "" : inspeccionar(contenedor, "{{.RestartCount}}");
     }
 
-    static Salida pedir(String url) {
+    // --- http ---------------------------------------------------------------
+    static Salida pedir(String url, String token) {
         try {
-            URI destino = URI.create(url);
-            HttpRequest.Builder solicitud = HttpRequest.newBuilder(destino)
-                    .timeout(Duration.ofSeconds(10));
-            String token = System.getenv("B2_TOKEN");
-            if (token != null && destino.getPath().equals("/api/v1/evaluaciones")) {
-                solicitud.header("Authorization", "Bearer " + token);
+            HttpRequest.Builder constructor = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(15))
+                    .GET();
+            if (token != null && !token.isBlank()) {
+                constructor.header("Authorization", "Bearer " + token);
             }
-            HttpRequest peticion = solicitud.GET().build();
-            HttpResponse<String> respuesta = HTTP.send(peticion, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> respuesta = HTTP.send(constructor.build(),
+                    HttpResponse.BodyHandlers.ofString());
             return new Salida(respuesta.statusCode(), respuesta.body());
         } catch (IOException | InterruptedException error) {
             return new Salida(-1, String.valueOf(error.getMessage()));
         }
+    }
+
+    static Salida pedir(String url) {
+        return pedir(url, "");
     }
 
     static double esperar(BooleanSupplier condicion) {
@@ -172,21 +229,8 @@ public class MedirB2 {
         return -1;
     }
 
-    static String usuarioBase() {
-        try {
-            for (String linea : Files.readAllLines(raiz.resolve(".env"), StandardCharsets.UTF_8)) {
-                if (linea.startsWith("DB_USUARIO=")) {
-                    return linea.substring("DB_USUARIO=".length()).trim();
-                }
-            }
-        } catch (IOException error) {
-            // Sin .env no se puede consultar la base; se informa en la fila.
-        }
-        return "";
-    }
-
     static Salida psql(String consulta) {
-        String usuario = usuarioBase();
+        String usuario = variableEnv("DB_USUARIO");
         if (usuario.isEmpty()) {
             return new Salida(-1, "no se encontro DB_USUARIO en .env");
         }
@@ -209,22 +253,27 @@ public class MedirB2 {
         return registro;
     }
 
-    static double[] medirE1(int repeticion, String urlSalud, String urlApi) {
+    // --- escenarios ---------------------------------------------------------
+    static double[] medirE1(int repeticion, String urlSalud, String urlDatos) {
+        Salida sinToken = pedir(urlDatos);
+        FILAS.add(fila(repeticion, "E1-sin-token", sinToken.codigo(), sinToken.texto(), -1));
+
         compose("stop", "bd-evaluacion");
         dormir(2000);
 
         long inicio = System.nanoTime();
-        Salida api = pedir(urlApi);
+        Salida conToken = pedir(urlDatos, tokenB2);
         double demora = (System.nanoTime() - inicio) / 1_000_000_000.0;
-        Salida saludApi = pedir(urlSalud);
+        Salida saludCaida = pedir(urlSalud);
 
-        FILAS.add(fila(repeticion, "E1-api-con-base-caida", api.codigo(), api.texto(), demora));
-        FILAS.add(fila(repeticion, "E1-salud-con-base-caida", saludApi.codigo(), saludApi.texto(), -1));
+        FILAS.add(fila(repeticion, "E1-api-con-base-caida", conToken.codigo(), conToken.texto(), demora));
+        FILAS.add(fila(repeticion, "E1-salud-con-base-caida", saludCaida.codigo(),
+                saludCaida.texto(), -1));
 
         compose("start", "bd-evaluacion");
         double tiempoBase = esperar(() -> salud("bd-evaluacion").equals("healthy"));
-        double tiempoApi = esperar(() -> pedir(urlSalud).codigo() == 200);
-        FILAS.add(fila(repeticion, "E1-base-recuperada", pedir(urlSalud).codigo(),
+        double tiempoApi = esperar(() -> pedir(urlDatos, tokenB2).codigo() == 200);
+        FILAS.add(fila(repeticion, "E1-base-recuperada", pedir(urlDatos, tokenB2).codigo(),
                 "no-se-reinicio-el-servicio", tiempoApi));
         return new double[] {tiempoBase, tiempoApi};
     }
@@ -244,8 +293,6 @@ public class MedirB2 {
             return;
         }
 
-        // El reinicio es tan rapido que el estado "exited" casi no se observa: la
-        // evidencia fiable es que StartedAt cambie. El id no cambia al reiniciar.
         double tiempoVuelta = esperar(() -> !inspeccionar(contenedor, "{{.State.StartedAt}}")
                 .equals(arranqueAntes));
         if (tiempoVuelta < 0) {
@@ -291,6 +338,7 @@ public class MedirB2 {
                 "antes=" + antes.texto() + " despues=" + trasRecrear.texto(), -1));
     }
 
+    // --- salida -------------------------------------------------------------
     static void escribir(String destino) throws IOException {
         Path ruta = raiz.resolve(destino);
         if (ruta.getParent() != null) {
