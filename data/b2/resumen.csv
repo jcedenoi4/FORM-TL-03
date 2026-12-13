@@ -1,4 +1,4 @@
 escenario,descripcion,n,media_s,min_s,max_s,codigos
-E1-api-con-base-caida,"E1 API con base caída",5,0.03,0.03,0.04,404/404/404/404/404
-E1-base-recuperada,"E1 base recuperada",5,0.01,0.01,0.01,200/200/200/200/200
-E2-servicio-matado,"E2 servicio reiniciado",5,4.83,4.48,5.42,200/200/200/200/200
+E1-api-con-base-caida,"E1 API con base caída",5,2.05,2.05,2.07,500/500/500/500/500
+E1-base-recuperada,"E1 base recuperada",5,0.41,0.07,1.69,200/200/200/200/200
+E2-servicio-matado,"E2 servicio reiniciado",5,7.62,6.03,9.05,200/200/200/200/200

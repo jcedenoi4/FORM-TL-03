@@ -1,23 +1,28 @@
 repeticion,escenario,codigo_http,cuerpo,health_api,health_db,tiempo_s,restart_count,fecha_hora
-1,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:31:46.434+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.034,1,2026-12-11 16:31:47
-1,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,1,2026-12-11 16:31:48
-1,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.007,1,2026-12-11 16:31:55
-1,E2-servicio-matado,200,vuelta=0.66s,healthy,healthy,4.884,2,2026-12-11 16:32:03
-2,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:32:05.688+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.033,2,2026-12-11 16:32:06
-2,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,2,2026-12-11 16:32:08
-2,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.008,2,2026-12-11 16:32:14
-2,E2-servicio-matado,200,vuelta=0.73s,healthy,healthy,4.681,3,2026-12-11 16:32:21
-3,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:32:24.322+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.034,3,2026-12-11 16:32:25
-3,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,3,2026-12-11 16:32:26
-3,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.012,3,2026-12-11 16:32:33
-3,E2-servicio-matado,200,vuelta=0.64s,starting,healthy,5.417,4,2026-12-11 16:32:41
-4,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:32:43.877+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",starting,detenido,0.034,4,2026-12-11 16:32:45
-4,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,4,2026-12-11 16:32:46
-4,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.007,4,2026-12-11 16:32:53
-4,E2-servicio-matado,200,vuelta=0.66s,starting,healthy,4.481,5,2026-12-11 16:32:59
-5,E1-api-con-base-caida,404,"{""timestamp"":""2026-12-11T21:33:02.250+00:00"",""status"":404,""error"":""Not Found"",""path"":""/api/v1/evaluaciones""}",healthy,detenido,0.039,5,2026-12-11 16:33:03
-5,E1-salud-con-base-caida,200,"{""status"":""UP""}",healthy,detenido,,5,2026-12-11 16:33:04
-5,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.007,5,2026-12-11 16:33:11
-5,E2-servicio-matado,200,vuelta=0.70s,healthy,healthy,4.691,6,2026-12-11 16:33:18
-6,E3-persistencia-tras-reiniciar,200,antes=1 despues=1,healthy,healthy,,6,2026-12-11 16:33:33
-6,E3-persistencia-tras-recrear,200,antes=1 despues=1,healthy,healthy,,6,2026-12-11 16:33:34
+1,E1-sin-token,401,"{""codigo"":""NO_AUTENTICADO"",""mensaje"":""Se requiere un token válido.""}",healthy,healthy,,0,2026-12-13 13:56:00
+1,E1-api-con-base-caida,500,"{""codigo"":""ERROR_INTERNO"",""mensaje"":""No se pudo completar la operación.""}",healthy,detenido,2.067,0,2026-12-13 13:56:08
+1,E1-salud-con-base-caida,503,"{""status"":""DOWN""}",healthy,detenido,,0,2026-12-13 13:56:10
+1,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,1.686,0,2026-12-13 13:56:18
+1,E2-servicio-matado,200,vuelta=0.67s,starting,healthy,6.030,1,2026-12-13 13:56:27
+2,E1-sin-token,401,"{""codigo"":""NO_AUTENTICADO"",""mensaje"":""Se requiere un token válido.""}",starting,healthy,,1,2026-12-13 13:56:28
+2,E1-api-con-base-caida,500,"{""codigo"":""ERROR_INTERNO"",""mensaje"":""No se pudo completar la operación.""}",starting,detenido,2.046,1,2026-12-13 13:56:36
+2,E1-salud-con-base-caida,503,"{""status"":""DOWN""}",starting,detenido,,1,2026-12-13 13:56:37
+2,E1-base-recuperada,200,no-se-reinicio-el-servicio,starting,healthy,0.116,1,2026-12-13 13:56:44
+2,E2-servicio-matado,200,vuelta=0.76s,starting,healthy,9.045,2,2026-12-13 13:56:56
+3,E1-sin-token,401,"{""codigo"":""NO_AUTENTICADO"",""mensaje"":""Se requiere un token válido.""}",healthy,healthy,,2,2026-12-13 13:56:57
+3,E1-api-con-base-caida,500,"{""codigo"":""ERROR_INTERNO"",""mensaje"":""No se pudo completar la operación.""}",healthy,detenido,2.053,2,2026-12-13 13:57:05
+3,E1-salud-con-base-caida,503,"{""status"":""DOWN""}",healthy,detenido,,2,2026-12-13 13:57:07
+3,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.074,2,2026-12-13 13:57:14
+3,E2-servicio-matado,200,vuelta=0.71s,starting,healthy,7.729,3,2026-12-13 13:57:25
+4,E1-sin-token,401,"{""codigo"":""NO_AUTENTICADO"",""mensaje"":""Se requiere un token válido.""}",starting,healthy,,3,2026-12-13 13:57:26
+4,E1-api-con-base-caida,500,"{""codigo"":""ERROR_INTERNO"",""mensaje"":""No se pudo completar la operación.""}",healthy,detenido,2.048,3,2026-12-13 13:57:33
+4,E1-salud-con-base-caida,503,"{""status"":""DOWN""}",healthy,detenido,,3,2026-12-13 13:57:35
+4,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.088,3,2026-12-13 13:57:42
+4,E2-servicio-matado,200,vuelta=0.69s,starting,healthy,6.345,4,2026-12-13 13:57:51
+5,E1-sin-token,401,"{""codigo"":""NO_AUTENTICADO"",""mensaje"":""Se requiere un token válido.""}",starting,healthy,,4,2026-12-13 13:57:52
+5,E1-api-con-base-caida,500,"{""codigo"":""ERROR_INTERNO"",""mensaje"":""No se pudo completar la operación.""}",starting,detenido,2.053,4,2026-12-13 13:58:00
+5,E1-salud-con-base-caida,503,"{""status"":""DOWN""}",starting,detenido,,4,2026-12-13 13:58:02
+5,E1-base-recuperada,200,no-se-reinicio-el-servicio,healthy,healthy,0.077,4,2026-12-13 13:58:09
+5,E2-servicio-matado,200,vuelta=0.70s,starting,healthy,8.969,5,2026-12-13 13:58:21
+6,E3-persistencia-tras-reiniciar,200,antes=1 despues=1,healthy,healthy,,5,2026-12-13 13:58:37
+6,E3-persistencia-tras-recrear,200,antes=1 despues=1,healthy,healthy,,5,2026-12-13 13:58:38

@@ -1,0 +1,8 @@
+escenario,descripcion,n,codigos,exitosos,no_exitosos
+E1-sin-token,"E1 sin token",5,"401",0,5
+E1-api-con-base-caida,"E1 API con base caída",5,"500",0,5
+E1-salud-con-base-caida,"E1 salud con base caída",5,"503",0,5
+E1-base-recuperada,"E1 base recuperada",5,"200",5,0
+E2-servicio-matado,"E2 servicio reiniciado",5,"200",5,0
+E3-persistencia-tras-reiniciar,"E3 tras reiniciar",1,"200",1,0
+E3-persistencia-tras-recrear,"E3 tras recrear",1,"200",1,0
