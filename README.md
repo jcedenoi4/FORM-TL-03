@@ -9,7 +9,7 @@ y su contrato original en `docs/api/openapi.yaml`.
 - Día 1 (Jilmar): Dockerfile de una etapa, Dockerfile multietapa, .dockerignore y base Java 21 / Spring Boot con healthcheck.
 - Día 2 (Jilmar): [script y protocolo B1](experimentos/b1/README.md); tres repeticiones por variante ejecutadas, CSV original y evidencias guardados.
 - Día 3 (Jilmar): [análisis B1](experimentos/b1/README.md#día-3---análisis-de-las-mediciones), CSV de resumen, tablas, gráficos, discusión y conclusión en el informe.
-- B3 (Darwin): Nginx y carga con una y tres réplicas sobre la ruta de salud. Queda pendiente repetir la carga con la [consulta autenticada](experimentos/b3/README.md).
+- B3 (Darwin): gateway Nginx y [medición con una y tres réplicas](experimentos/b3/README.md) sobre la consulta autenticada de evaluaciones; CSV, gráficos, evidencias y análisis en el informe.
 - Parte A (Leonel): evaluaciones con JWT y PostgreSQL, generación de actas y descarga de versiones en PDF desde MinIO. [Pruebas con Postman y emisión del token](docs/api/README.md).
 - B2 (Angello): [protocolo de recuperación y persistencia](experimentos/b2/README.md). Para medir la API protegida se requiere un token vigente.
 
