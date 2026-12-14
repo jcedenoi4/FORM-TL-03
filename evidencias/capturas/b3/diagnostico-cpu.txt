@@ -1,0 +1,16 @@
+# Uso de CPU durante una ráfaga de 20 clientes contra /api/v1/evaluaciones - 2026-12-13 19:49 -0500
+# Diagnóstico: no forma parte de los CSV. 100 % equivale a un núcleo; el motor Linux tiene 16.
+
+## 1 réplica(s): docker stats --no-stream durante la ráfaga
+NAME                       CPU %     MEM USAGE / LIMIT
+ga-pe-u2-evaluacion-1      282.83%   277MiB / 6.771GiB
+ga-pe-u2-gateway-1         63.62%    17.27MiB / 6.771GiB
+ga-pe-u2-bd-evaluacion-1   244.52%   79.47MiB / 6.771GiB
+
+## 3 réplica(s): docker stats --no-stream durante la ráfaga
+NAME                       CPU %     MEM USAGE / LIMIT
+ga-pe-u2-evaluacion-1      239.12%   281.1MiB / 6.771GiB
+ga-pe-u2-evaluacion-2      301.38%   300.9MiB / 6.771GiB
+ga-pe-u2-evaluacion-3      181.58%   286.2MiB / 6.771GiB
+ga-pe-u2-gateway-1         67.54%    17.6MiB / 6.771GiB
+ga-pe-u2-bd-evaluacion-1   229.30%   118MiB / 6.771GiB

@@ -1,0 +1,46 @@
+# Verificación del gateway con la consulta autenticada - 2026-12-13 19:44 -0500
+# Commit 3890e90; Docker 29.9.3, 16 CPU, 7270690816 B para el motor Linux
+
+$ docker compose up -d --wait --no-deps --scale evaluacion=1 evaluacion
+ Container ga-pe-u2-evaluacion-1 Healthy 
+NAME                       STATUS                    PORTS
+ga-pe-u2-bd-evaluacion-1   Up 50 seconds (healthy)   5432/tcp
+ga-pe-u2-evaluacion-1      Up 44 seconds (healthy)   8003/tcp
+ga-pe-u2-gateway-1         Up 38 seconds (healthy)   127.0.0.1:8080->8080/tcp
+ga-pe-u2-minio-1           Up 50 seconds (healthy)   9000-9001/tcp
+
+$ curl -si -H "Authorization: Bearer <token de docs/api/token_demo.py>" "http://127.0.0.1:8080/api/v1/evaluaciones?pagina=1&tamano=20"
+HTTP/1.1 200 
+X-Replica: 172.24.0.2:8003
+{"pagina":1,"tamano":20,"total":2,"elementos":[{"id":"8383834a-09fe-491c-9615-b43952722cfb","solicitudId":"4c21d58c-28f1-46c5-a0d5-9147a9f44c71","docenteId":"c2b9d7e4-6a1f-4e83-9b5d-8f0a3c7e2d61","cal
+
+$ curl -s -o /dev/null -w "%{http_code}" (sin token)
+401
+
+$ docker compose up -d --wait --no-deps --scale evaluacion=3 evaluacion
+ Container ga-pe-u2-evaluacion-3 Healthy 
+ Container ga-pe-u2-evaluacion-2 Healthy 
+ Container ga-pe-u2-evaluacion-1 Healthy 
+NAME                       STATUS                        PORTS
+ga-pe-u2-bd-evaluacion-1   Up About a minute (healthy)   5432/tcp
+ga-pe-u2-evaluacion-1      Up About a minute (healthy)   8003/tcp
+ga-pe-u2-evaluacion-2      Up 18 seconds (healthy)       8003/tcp
+ga-pe-u2-evaluacion-3      Up 17 seconds (healthy)       8003/tcp
+ga-pe-u2-gateway-1         Up 58 seconds (healthy)       127.0.0.1:8080->8080/tcp
+ga-pe-u2-minio-1           Up About a minute (healthy)   9000-9001/tcp
+
+$ 9 solicitudes autenticadas; réplica que atendió cada una (cabecera X-Replica)
+      3 HTTP/1.1 200  X-Replica: 172.24.0.2:8003
+      3 HTTP/1.1 200  X-Replica: 172.24.0.4:8003
+      3 HTTP/1.1 200  X-Replica: 172.24.0.5:8003
+
+$ docker compose logs gateway --no-log-prefix --tail 9
+2026-12-14T00:44:59+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.2:8003 upstream_s=0.008 total_s=0.008
+2026-12-14T00:44:59+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.5:8003 upstream_s=0.107 total_s=0.107
+2026-12-14T00:45:00+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.4:8003 upstream_s=0.105 total_s=0.105
+2026-12-14T00:45:00+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.2:8003 upstream_s=0.008 total_s=0.008
+2026-12-14T00:45:00+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.5:8003 upstream_s=0.008 total_s=0.008
+2026-12-14T00:45:00+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.4:8003 upstream_s=0.009 total_s=0.009
+2026-12-14T00:45:01+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.2:8003 upstream_s=0.011 total_s=0.011
+2026-12-14T00:45:01+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.5:8003 upstream_s=0.008 total_s=0.009
+2026-12-14T00:45:01+00:00 "GET /api/v1/evaluaciones?pagina=1&tamano=20 HTTP/1.1" 200 replica=172.24.0.4:8003 upstream_s=0.010 total_s=0.009

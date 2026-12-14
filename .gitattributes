@@ -2,3 +2,4 @@
 data/b1/**/*.csv text eol=crlf
 data/b2/*.csv text eol=crlf
 data/b3/*.csv text eol=lf
+data/b3/SHA256SUMS text eol=lf

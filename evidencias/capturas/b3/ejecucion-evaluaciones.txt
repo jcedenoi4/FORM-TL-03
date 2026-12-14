@@ -1,0 +1,10 @@
+$ $env:B3_TOKEN = python docs/api/token_demo.py
+$ python experimentos/b3/carga.py --ruta "/api/v1/evaluaciones?pagina=1&tamano=20" --salida data/b3/evaluaciones.csv
+# inicio 2026-12-13 19:45:50 -0500
+1 réplica(s), repetición 1: 500/500 exitosas, 1126.5 sol/s, media 17.48 ms
+3 réplica(s), repetición 1: 500/500 exitosas, 953.2 sol/s, media 20.77 ms
+3 réplica(s), repetición 2: 500/500 exitosas, 869.1 sol/s, media 22.60 ms
+1 réplica(s), repetición 2: 500/500 exitosas, 1401.3 sol/s, media 13.87 ms
+1 réplica(s), repetición 3: 500/500 exitosas, 1436.3 sol/s, media 13.68 ms
+3 réplica(s), repetición 3: 500/500 exitosas, 918.5 sol/s, media 21.42 ms
+# fin 2026-12-13 19:46:58 -0500
