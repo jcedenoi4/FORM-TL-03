@@ -70,9 +70,12 @@ cliente conserva la misma dirección al cambiar el contenedor que responde.
 El volumen mantiene los datos al recrear PostgreSQL, aunque una caída de
 esa base afecta a todas las réplicas. La asignación de recursos condiciona
 los tiempos de ejecución y la fiabilidad \cite{li2025}. En B3 las réplicas
-compartían CPU y memoria. El p95 de la ruta de salud pasó de 18,9 a 38,9 ms
-al escalar. Para elegir el número de réplicas del PFC hace falta medir
-la consulta que valida el JWT y lee las evaluaciones.
+compartían CPU y memoria en un solo equipo. Con la consulta que valida el JWT
+y lee las evaluaciones, pasar de una a tres réplicas redujo el rendimiento de
+1321 a 914 solicitudes por segundo y elevó el p95 de 24,8 a 37,8 ms, sin
+errores y con un reparto uniforme. Una réplica sin límite de CPU no se saturó
+con 20 clientes, por lo que en el PFC las tres réplicas aportan disponibilidad
+ante fallos como los de B2, no capacidad.
 
 \section{Aportes y declaración de uso de IA}
 \begin{table}[ht]
@@ -91,7 +94,7 @@ Angello Mendoza & Esquema de PostgreSQL, medición y persistencia de B2. &
 \href{https://github.com/jcedenoi4/FORM-TL-03/commit/fc9be15cb4f0c2b379c551e9d2e4b8b17289adf8}{\texttt{fc9be15}},
 \href{https://github.com/jcedenoi4/FORM-TL-03/commit/0ae583be839aa894a7cef9a62792c02c0488afbd}{\texttt{0ae583b}},
 \href{https://github.com/jcedenoi4/FORM-TL-03/commit/2fe46a3416649d4f947eb1a94fa1db2ac44371e5}{\texttt{2fe46a3}} \\
-Darwin Sánchez & Nginx, carga concurrente y análisis preliminar de B3. &
+Darwin Sánchez & Nginx, escalado de réplicas, medición con la consulta autenticada y análisis de B3. &
 \href{https://github.com/jcedenoi4/FORM-TL-03/commit/df61ee4bbd10f0fcc1b9a4cf51098622a3eb3476}{\texttt{df61ee4}},
 \href{https://github.com/jcedenoi4/FORM-TL-03/commit/d5646d1c2901af9ba5189dfca3ee3b3cfd728a37}{\texttt{d5646d1}},
 \href{https://github.com/jcedenoi4/FORM-TL-03/commit/fbfbe0545e78844b605a45ac7e19741c600266c3}{\texttt{fbfbe05}} \\
@@ -126,6 +129,24 @@ de ahí salen las cinco repeticiones, la captura de pantalla, los CSV y su
 de citarlos. Las decisiones de medir con SIGTERM, separar el control sin token y
 leer los 2,05~s como el plazo del \textit{pool} son mías, y puedo explicarlas en
 la demostración.
+
+\textbf{Declaración de Darwin Sánchez (B3).} Se utilizó Claude Code
+(modelo Claude Opus 5.5), mediante su aplicación de escritorio, como
+herramienta de apoyo durante el desarrollo de esta actividad. Su uso
+se enfocó principalmente en la revisión de la estructura del repositorio,
+la consulta de documentación técnica, el apoyo en la configuración de
+Nginx y Docker Compose, y la orientación para la preparación de los
+scripts de pruebas y análisis de resultados. También se utilizó como
+asistencia para revisar la documentación y organizar las evidencias
+correspondientes. Durante las pruebas, facilitó la ejecución de
+verificaciones y el análisis de las mediciones realizadas el 13 de
+diciembre. Las decisiones técnicas, la revisión de los cambios y la
+validación de los resultados se realizaron bajo mi responsabilidad.
+Asimismo, comprobé que las cifras presentadas correspondieran a los
+datos obtenidos mediante \texttt{analizar.py} y los archivos CSV de
+\texttt{data/b3}, cuyos archivos fueron verificados mediante
+\texttt{SHA256SUMS}. Finalmente, revisé los cambios realizados y
+gestioné manualmente los commits correspondientes.
 
 \clearpage
 \printbibliography

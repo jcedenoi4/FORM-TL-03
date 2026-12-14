@@ -28,7 +28,7 @@ evaluaciones. La cabecera \texttt{X-Replica} y el registro de acceso indican la
 réplica que atendió cada solicitud y los tiempos de respuesta.
 La Figura~\ref{fig:b3-arquitectura} resume la disposición de los contenedores.
 
-\begin{figure}[ht]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figuras/b3/arquitectura-b3.png}
 \caption{Gateway Nginx y réplicas del servicio \texttt{evaluacion}. Las réplicas 2 y 3 existen solo en el escenario de tres réplicas.}
@@ -36,59 +36,118 @@ La Figura~\ref{fig:b3-arquitectura} resume la disposición de los contenedores.
 \end{figure}
 
 \subsection{Protocolo}
+La medición se ejecutó el 13 de diciembre de 2026 sobre el commit
+\texttt{3890e90}, con Docker Desktop 29.9.3 en Windows 11 (16 CPU y 6,8 GiB de
+memoria para el motor Linux) y Python 3.12. La ruta medida es
+\texttt{GET /api/v1/evaluaciones?pagina=1\&tamano=20}, con el JWT HS256 que emite
+\texttt{docs/api/token\_demo.py} para el docente del tribunal de demostración.
+Cada respuesta devuelve las dos evaluaciones que cargan los scripts de
+\texttt{deploy/db}, de modo que cada solicitud valida el token y consulta
+PostgreSQL.
+
 El script \texttt{experimentos/b3/carga.py} recrea las réplicas antes de cada
-escenario, espera a que el gateway responda desde todas y envía 100 solicitudes
-de calentamiento que no se registran. Luego, 20 clientes con conexión persistente
-envían 500 solicitudes GET; cada cliente espera la respuesta antes de enviar la
-siguiente. Se realizan tres repeticiones y se alterna el orden de los escenarios
-para que ninguno se ejecute siempre primero. El cliente se ejecuta en el mismo
-equipo, con 16 CPU y 6,8 GiB de memoria asignados a Docker.
+escenario, espera a que el gateway responda con 200 desde todas y envía 100
+solicitudes de calentamiento que no se registran. Luego, 20 clientes con conexión
+persistente envían 500 solicitudes; cada cliente espera la respuesta antes de
+enviar la siguiente. Se realizan tres repeticiones y se alterna el orden de los
+escenarios para que ninguno se ejecute siempre primero. El cliente se ejecuta en
+el mismo equipo y entra por el puerto 8080 publicado por Docker Desktop.
 \texttt{analysis/b3/analizar.py} obtiene, por repetición, las solicitudes exitosas
-y fallidas, la duración, el rendimiento y los percentiles de latencia.
+y fallidas, la duración, el rendimiento y los percentiles de latencia, y cuenta
+las solicitudes que atendió cada réplica.
 
-\subsection{Verificación preliminar}
-La revisión medida respondía en \texttt{/actuator/health}. La consulta de
-evaluaciones devolvía 404. Por ello, el
-11 de diciembre de 2026 se ejecutó el protocolo sobre \texttt{/actuator/health} para
-comprobar el balanceo y los scripts. En las 3000 solicitudes registradas no hubo
-errores, y en el escenario de tres réplicas cada una atendió 166 o 167
-solicitudes de cada repetición.
+El 11 de diciembre se había ejecutado el mismo protocolo sobre
+\texttt{/actuator/health}, cuando la consulta de evaluaciones todavía no existía.
+Esa verificación sirvió para comprobar el balanceo y los scripts, y sus datos se
+conservan en \texttt{data/b3} con el prefijo \texttt{preliminar\_salud}.
 
-\begin{table}[ht]
+\subsection{Resultados}
+Las 3000 solicitudes registradas respondieron 200. En el escenario de tres
+réplicas, cada réplica atendió 166 o 167 solicitudes de cada repetición. Los datos
+crudos, el resumen por repetición, el reparto y su suma SHA-256 están en
+\texttt{data/b3}. La Tabla~\ref{tab:b3} compara los dos escenarios y la
+Figura~\ref{fig:b3-comparacion} muestra cada repetición.
+
+\begin{table}[htbp]
 \centering
-\caption{Verificación preliminar sobre \texttt{/actuator/health}: media de tres repeticiones de 500 solicitudes con 20 clientes.}
-\label{tab:b3-preliminar}
-\begin{tabular}{lrr}
+\small
+\caption{B3: media de tres repeticiones de 500 solicitudes con 20 clientes sobre la consulta de evaluaciones.}
+\label{tab:b3}
+\begin{tabular}{@{}lrr@{}}
 \hline
 Métrica & 1 réplica & 3 réplicas \\
 \hline
-Rendimiento (solicitudes/s) & 2036 & 1220 \\
-Rango del rendimiento (solicitudes/s) & 1143--2540 & 823--1640 \\
-Latencia media (ms) & 10,9 & 17,5 \\
-p50 / p90 (ms) & 10,3 / 16,2 & 14,8 / 29,1 \\
-p95 / p99 (ms) & 18,9 / 26,9 & 38,9 / 51,8 \\
-Latencia mínima / máxima (ms) & 3,1 / 51,8 & 4,1 / 75,0 \\
-Duración de la prueba (s) & 0,28 & 0,44 \\
+Rendimiento (solicitudes/s) & 1321 & 914 \\
+Rango del rendimiento (solicitudes/s) & 1126--1436 & 869--953 \\
+Latencia media (ms) & 15,0 & 21,6 \\
+p50 / p90 (ms) & 14,4 / 21,1 & 19,9 / 32,7 \\
+p95 / p99 (ms) & 24,8 / 30,8 & 37,8 / 49,2 \\
+Latencia mínima / máxima (ms) & 6,0 / 47,2 & 6,8 / 71,7 \\
+Duración de la prueba (s) & 0,38 & 0,55 \\
 Errores & 0 de 1500 & 0 de 1500 \\
 \hline
 \end{tabular}
 \end{table}
 
-Con esta ruta, tres réplicas no mejoraron el rendimiento: fue menor y las
-latencias fueron mayores (Tabla~\ref{tab:b3-preliminar}). El resultado no
-permite evaluar la hipótesis. En esa versión, \texttt{/actuator/health} tardaba pocos milisegundos y
-no usaba la base de datos, así que es probable que una sola réplica, sin límite de
-CPU, no llegue a saturarse y que el tiempo medido dependa más del cliente, del
-reenvío de puertos de Docker Desktop y de Nginx, que se ejecutan en el mismo
-equipo. La prueba no separa estos factores. Además,
-con tres réplicas el calentamiento se reparte entre ellas y cada una recibe una
-tercera parte. Cada prueba dura menos de un segundo, y la tercera repetición fue
-más lenta en ambos escenarios, lo que indica que la carga del anfitrión influye
-en los resultados tanto como el número de réplicas.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figuras/b3/evaluaciones_comparacion.png}
+\caption{Rendimiento, latencia por percentil y errores de B3. En el rendimiento, cada punto es una repetición.}
+\label{fig:b3-comparacion}
+\end{figure}
 
-\subsection{Estado experimental}
-Desde el commit \texttt{982b310} están disponibles la consulta
-\texttt{GET /api/v1/evaluaciones} y la emisión del JWT. Queda pendiente
-repetir la medición con esa consulta. El script acepta la
-ruta y el token, y se detiene sin registrar datos si alguna réplica no responde
-con un código 2xx.
+\IfFileExists{../evidencias/capturas/b3/b3-02-replicas-y-reparto.png}{
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,trim=42 302 40 57,clip]{../evidencias/capturas/b3/b3-02-replicas-y-reparto.png}
+\caption{Tres réplicas de \texttt{evaluacion} en ejecución y reparto de consultas
+autenticadas registrado por Nginx. Las demás capturas están en
+\texttt{evidencias/capturas/b3/}.}
+\label{fig:b3-captura}
+\end{figure}
+}{}
+
+\subsection{Discusión}
+Los resultados no respaldan la hipótesis. Con tres réplicas el rendimiento medio
+bajó un 30,9\,\%, de 1321 a 914 solicitudes por segundo, y el p95 subió de 24,8 a
+37,8 ms. La diferencia se repitió en las tres repeticiones: la repetición más
+lenta con una réplica (1126 solicitudes/s) superó a la más rápida con tres (953).
+El balanceo sí funcionó como se esperaba: el reparto fue uniforme y no hubo
+errores al cambiar de escenario.
+
+Para revisar el calentamiento, que con tres réplicas se reparte entre ellas, se
+repitió el protocolo con 3000 solicitudes previas. Ambos escenarios mejoraron,
+pero la diferencia se mantuvo: 1987 frente a 1246 solicitudes por segundo y un p95
+de 16,4 frente a 29,9 ms. El calentamiento explica parte del nivel absoluto, no la
+diferencia entre escenarios.
+
+Una muestra de \texttt{docker stats} durante una ráfaga de 20 clientes ayuda a
+interpretar el resultado. Con una réplica, el servicio usó alrededor de 2,8
+núcleos, PostgreSQL 2,4 y Nginx 0,6, de los 16 disponibles; con tres réplicas, las
+réplicas sumaron unos 7,2 núcleos y PostgreSQL se mantuvo en 2,3. Una sola réplica
+no estaba saturada, porque sin límite de CPU la JVM aprovecha varios núcleos del
+mismo equipo. Al agregar réplicas, el costo del servicio aumentó sin que se
+liberara ningún cuello de botella, y las tres JVM compitieron por la misma CPU con
+el cliente, Nginx y la base. Este comportamiento coincide con lo observado sobre
+\texttt{/actuator/health} el 11 de diciembre, aunque ahora cada solicitud consulta
+PostgreSQL.
+
+\subsection{Amenazas a la validez}
+El cliente, Nginx, las réplicas y PostgreSQL se ejecutaron en un solo equipo, por
+lo que compitieron por la misma CPU \cite{li2025}. El cliente es un programa en
+Python que entra por el reenvío de puertos de Docker Desktop; su costo forma parte
+de cada latencia y no se separó del servicio. Cada prueba duró menos de un segundo,
+así que una interrupción breve del anfitrión puede mover el resultado de una
+repetición. El uso de CPU proviene de una sola muestra por escenario. La consulta
+devuelve dos evaluaciones con un solo docente; una página con más datos o varios
+usuarios podría cargar más la base. Las réplicas se recrean en cada escenario y
+empiezan con la JVM en frío.
+
+\subsection{Conclusión de B3}
+Nginx reparte las consultas de forma uniforme entre las réplicas y las incorpora
+sin reiniciarse, sin errores en ninguna repetición. En este entorno, escalar de una
+a tres réplicas redujo el rendimiento un 30,9\,\% y aumentó las latencias, porque
+una réplica sin límite de CPU no llegó a saturarse con 20 clientes. Con estos
+datos, las tres réplicas del PFC se justifican por disponibilidad, como muestra B2,
+y no por capacidad. Para medir una ganancia de capacidad haría falta limitar la CPU
+de cada réplica o distribuirlas en equipos distintos.
